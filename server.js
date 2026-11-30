@@ -75,6 +75,7 @@ async function requestKataUrl(fullUrl, apiKey, options = {}) {
     const mergedHeaders = {
         'Authorization': `Bearer ${cleanKey}`,
         'Accept': 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
         ...(options.headers || {})
     };
 
@@ -93,12 +94,14 @@ async function requestKataUrl(fullUrl, apiKey, options = {}) {
 
     if (!trimmed) return null;
     if (looksLikeHtml) {
-        throw new Error(`KataBump returned HTML instead of JSON from ${fullUrl} (${trimmed.slice(0, 90)})`);
+        throw new Error(
+            `KataBump (${PANEL_URL}) external API ke bajaye web UI HTML bhej raha hai. Is panel par external API file-write/websocket access available nahi hai.`
+        );
     }
 
     try {
         return JSON.parse(trimmed);
-    } catch (parseErr) {
+    } catch (_) {
         throw new Error(`Invalid JSON from ${fullUrl}: ${trimmed.slice(0, 120)}`);
     }
 }
@@ -111,7 +114,7 @@ async function kataFetch(endpoint, apiKey, options = {}) {
         return await requestKataUrl(primaryUrl, apiKey, options);
     } catch (err) {
         const msg = String(err.message || '');
-        if (msg.includes('returned HTML instead of JSON') || msg.includes('[404]')) {
+        if (msg.includes('external API ke bajaye web UI HTML') || msg.includes('[404]')) {
             const fallbackUrl = `${PANEL_URL}/api${cleanEndpoint}`;
             return await requestKataUrl(fallbackUrl, apiKey, options);
         }
@@ -146,7 +149,7 @@ async function kataWriteFile(serverId, filePath, content, apiKey, onLog) {
     }
 
     if (onLog) {
-        onLog(`⚠️ Direct file upload returned 405 on KataBump for ${filePath}; skipping write & using existing server files.`);
+        onLog(`⚠️ File write route not supported on ${PANEL_URL} (${filePath}); skipping direct upload.`);
     }
     return { written: false, skipped: true };
 }
@@ -466,7 +469,7 @@ app.post('/api/status', async (req, res) => {
     }
     try {
         const data = await kataFetch(`/servers/${serverId.trim()}/resources`, apiKey.trim());
-        const attr = data.attributes;
+        const attr = (data && data.attributes) || data || {};
         const r = attr.resources || {};
         res.json({
             ok: true,
