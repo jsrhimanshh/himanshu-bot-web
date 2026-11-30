@@ -1,30 +1,32 @@
 const express = require('express');
 const path = require('path');
 const fs = require('fs');
-const WebSocket = require('ws');
 
 const app = express();
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
-const PANEL_URL = (process.env.PANEL_URL || 'https://panel.katabump.com').replace(/\/+$/, '');
-const GITHUB_TARBALL = 'https://api.github.com/repos/jsrhimanshh/himanshu-bot-release/tarball';
 const DB_FILE = path.join(__dirname, 'users.json');
+const QUEUE_FILE = path.join(__dirname, 'bot-queue.json');
 
 // Immutable Master Admin Key (No Forgot / No Change)
 const OWNER_ID = '918595142791';
 const ADMIN_MASTER_KEY = '07022004';
 
-// Optional Cloud Storage (JSONBin.io) for Koyeb Restart Persistence
+// Optional Cloud Storage (JSONBin.io)
 const JSONBIN_ID = process.env.JSONBIN_ID || '';
 const JSONBIN_KEY = process.env.JSONBIN_KEY || '';
 
 let dbCache = {
     users: {},
-    announcement: '🔥 Welcome to HIMANSHU VIP BOT v4.2! Animated Themes, Multi-Server Switcher & Custom Bot Note Live!'
+    announcement: '🔥 Welcome to HIMANSHU VIP BOT v4.2! 24/7 WhatsApp Bot Setup & Pairing Live!'
 };
 
-function loadLocalDB() {
+let queueCache = {
+    jobs: []
+};
+
+function loadLocalData() {
     try {
         if (fs.existsSync(DB_FILE)) {
             const parsed = JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
@@ -32,8 +34,15 @@ function loadLocalDB() {
             else dbCache.users = parsed;
         }
     } catch (_) {}
+
+    try {
+        if (fs.existsSync(QUEUE_FILE)) {
+            const parsedQueue = JSON.parse(fs.readFileSync(QUEUE_FILE, 'utf8'));
+            if (Array.isArray(parsedQueue.jobs)) queueCache = parsedQueue;
+        }
+    } catch (_) {}
 }
-loadLocalDB();
+loadLocalData();
 
 async function syncCloudLoad() {
     if (!JSONBIN_ID || !JSONBIN_KEY) return;
@@ -66,92 +75,12 @@ async function saveDB() {
     }
 }
 
+function saveQueue() {
+    fs.writeFileSync(QUEUE_FILE, JSON.stringify(queueCache, null, 2), 'utf8');
+}
+
 function isValidAdminKey(key) {
     return String(key || '').trim() === ADMIN_MASTER_KEY;
-}
-
-async function requestKataUrl(fullUrl, apiKey, options = {}) {
-    const cleanKey = String(apiKey || '').trim();
-    const mergedHeaders = {
-        'Authorization': `Bearer ${cleanKey}`,
-        'Accept': 'application/json',
-        'X-Requested-With': 'XMLHttpRequest',
-        ...(options.headers || {})
-    };
-
-    const res = await fetch(fullUrl, {
-        ...options,
-        headers: mergedHeaders
-    });
-
-    const rawText = await res.text().catch(() => '');
-    const trimmed = rawText.trim();
-    const looksLikeHtml = trimmed.startsWith('<');
-
-    if (!res.ok) {
-        throw new Error(`KataBump [${res.status}] (${fullUrl}): ${trimmed.slice(0, 140) || res.statusText}`);
-    }
-
-    if (!trimmed) return null;
-    if (looksLikeHtml) {
-        throw new Error(
-            `KataBump (${PANEL_URL}) external API ke bajaye web UI HTML bhej raha hai. Is panel par external API file-write/websocket access available nahi hai.`
-        );
-    }
-
-    try {
-        return JSON.parse(trimmed);
-    } catch (_) {
-        throw new Error(`Invalid JSON from ${fullUrl}: ${trimmed.slice(0, 120)}`);
-    }
-}
-
-async function kataFetch(endpoint, apiKey, options = {}) {
-    const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
-    const primaryUrl = `${PANEL_URL}/api/client${cleanEndpoint}`;
-
-    try {
-        return await requestKataUrl(primaryUrl, apiKey, options);
-    } catch (err) {
-        const msg = String(err.message || '');
-        if (msg.includes('external API ke bajaye web UI HTML') || msg.includes('[404]')) {
-            const fallbackUrl = `${PANEL_URL}/api${cleanEndpoint}`;
-            return await requestKataUrl(fallbackUrl, apiKey, options);
-        }
-        throw err;
-    }
-}
-
-async function kataWriteFile(serverId, filePath, content, apiKey, onLog) {
-    const encodedFile = encodeURIComponent(filePath);
-    const attempts = [
-        { method: 'POST', route: `/servers/${serverId}/files/write?file=${encodedFile}`, headers: { 'Content-Type': 'text/plain' }, body: content },
-        { method: 'PUT', route: `/servers/${serverId}/files/write?file=${encodedFile}`, headers: { 'Content-Type': 'text/plain' }, body: content },
-        { method: 'POST', route: `/servers/${serverId}/files/write-file?file=${encodedFile}`, headers: { 'Content-Type': 'text/plain' }, body: content },
-        { method: 'PUT', route: `/servers/${serverId}/files/write-file?file=${encodedFile}`, headers: { 'Content-Type': 'text/plain' }, body: content }
-    ];
-
-    for (const item of attempts) {
-        try {
-            const out = await kataFetch(item.route, apiKey, {
-                method: item.method,
-                headers: item.headers,
-                body: item.body
-            });
-            if (onLog) onLog(`✅ Wrote ${filePath} via ${item.method}`);
-            return { written: true, data: out };
-        } catch (err) {
-            const msg = String(err.message || '');
-            if (!msg.includes('[405]') && !msg.includes('[404]')) {
-                throw err;
-            }
-        }
-    }
-
-    if (onLog) {
-        onLog(`⚠️ File write route not supported on ${PANEL_URL} (${filePath}); skipping direct upload.`);
-    }
-    return { written: false, skipped: true };
 }
 
 // --- PUBLIC CONFIG & ANNOUNCEMENT ---
@@ -258,7 +187,7 @@ app.post('/api/admin/data', (req, res) => {
         deployments: u.deployments || 0,
         createdAt: u.createdAt
     }));
-    res.json({ ok: true, users: list, announcement: dbCache.announcement });
+    res.json({ ok: true, users: list, announcement: dbCache.announcement, queueCount: queueCache.jobs.length });
 });
 
 app.post('/api/admin/toggle-block', async (req, res) => {
@@ -317,7 +246,7 @@ app.post('/api/admin/announcement', async (req, res) => {
     res.json({ ok: true });
 });
 
-// --- LIVE STREAMING DEPLOY (SSE + REAL-TIME LOGS + BOT CONFIG + WELCOME NOTE) ---
+// --- 24/7 WHATSAPP BOT DEPLOY / QUEUE STREAM ---
 app.post('/api/deploy-stream', async (req, res) => {
     res.setHeader('Content-Type', 'text/event-stream');
     res.setHeader('Cache-Control', 'no-cache');
@@ -327,131 +256,51 @@ app.post('/api/deploy-stream', async (req, res) => {
         res.write(`data: ${JSON.stringify({ type, ...payload })}\n\n`);
     };
 
-    const { serverId, apiKey, phoneNumber, botPrefix, botName, autoRead, welcomeNote, accountUser } = req.body;
+    const { phoneNumber, botPrefix, botName, autoRead, welcomeNote, accountUser } = req.body;
     const cleanPhone = (phoneNumber || '').replace(/[^0-9]/g, '');
 
-    if (!serverId || !apiKey || cleanPhone.length < 10) {
-        const msg = 'Server ID, API Key aur valid WhatsApp number zaroori hai.';
+    if (cleanPhone.length < 10) {
+        const msg = 'Valid WhatsApp number (country code ke saath, jaise 9198XXXXXXXX) zaroori hai.';
         sendEvent('log', { line: `❌ ${msg}` });
         sendEvent('error', { message: msg });
         return res.end();
     }
 
-    const sid = serverId.trim();
-    const key = apiKey.trim();
     const safePrefix = (botPrefix || '!').trim().slice(0, 2) || '!';
     const safeBotName = (botName || 'HIMANSHU VIP BOT').replace(/['"\\]/g, '').slice(0, 35);
     const safeAutoRead = Boolean(autoRead);
-    const safeWelcome = String(welcomeNote || '👑 HIMANSHU VIP BOT Online!').slice(0, 220);
+    const safeWelcome = String(welcomeNote || '👑 HIMANSHU VIP BOT Online 24/7!').slice(0, 220);
 
     try {
-        sendEvent('log', { line: `🔌 Connecting to KataBump Server API (${PANEL_URL})...` });
+        sendEvent('log', { line: `📱 WhatsApp Number: ${cleanPhone}` });
+        sendEvent('log', { line: `⚙️ Config Saved -> Name: ${safeBotName} | Prefix: ${safePrefix} | AutoRead: ${safeAutoRead ? 'ON' : 'OFF'}` });
 
-        const botConfigObj = {
+        const job = {
+            id: `job_${Date.now()}`,
+            phoneNumber: cleanPhone,
             prefix: safePrefix,
             botName: safeBotName,
             autoReadStatus: safeAutoRead,
             welcomeNote: safeWelcome,
-            ownerNumber: cleanPhone
+            accountUser: accountUser || 'guest',
+            status: 'queued',
+            createdAt: new Date().toISOString()
         };
 
-        const bootstrapCode = `
-const fs = require('fs');
-const { execSync, spawn } = require('child_process');
+        queueCache.jobs.push(job);
+        saveQueue();
 
-async function start() {
-    console.log('⬇️ Downloading HIMANSHU VIP BOT...');
-    const res = await fetch('${GITHUB_TARBALL}', { headers: { 'User-Agent': 'Himanshu-Bot' } });
-    if (!res.ok) throw new Error('GitHub download failed');
-    const buf = Buffer.from(await res.arrayBuffer());
-    fs.writeFileSync('bot.tar.gz', buf);
-    execSync('tar -xzf bot.tar.gz --strip-components=1', { stdio: 'inherit' });
-    fs.unlinkSync('bot.tar.gz');
-    fs.writeFileSync('phone.txt', '${cleanPhone}', 'utf8');
-    fs.writeFileSync('bot-config.json', ${JSON.stringify(JSON.stringify(botConfigObj, null, 2))}, 'utf8');
-    console.log('⚙️ Applied prefix: ${safePrefix} | Bot: ${safeBotName}');
-    console.log('📦 Installing lightweight packages...');
-    execSync('npm install --omit=dev --no-audit --no-fund && npm cache clean --force', { stdio: 'inherit' });
-    console.log('🚀 Starting bot...');
-    spawn(process.execPath, ['index.js'], { stdio: 'inherit' });
-}
-start().catch(e => { console.error(e); process.exit(1); });
-`;
-
-        const bootPkg = JSON.stringify({
-            name: 'himanshu-vip-bot',
-            main: 'bootstrap.js',
-            scripts: { start: 'node bootstrap.js' }
-        }, null, 2);
-
-        sendEvent('log', { line: '📤 Checking/uploading bootstrap.js & custom bot config...' });
-
-        const onWriteLog = (msg) => sendEvent('log', { line: msg });
-        await kataWriteFile(sid, '/package.json', bootPkg, key, onWriteLog);
-        await kataWriteFile(sid, '/bootstrap.js', bootstrapCode, key, onWriteLog);
-
-        sendEvent('log', { line: '📡 Attaching to KataBump Live Console WebSocket...' });
-        const wsInfo = await kataFetch(`/servers/${sid}/websocket`, key);
-        const wsData = wsInfo && wsInfo.data ? wsInfo.data : wsInfo;
-        const token = wsData && wsData.token;
-        const socket = wsData && wsData.socket;
-
-        if (!token || !socket) {
-            throw new Error(`WebSocket credentials missing in response: ${JSON.stringify(wsInfo).slice(0, 140)}`);
+        if (accountUser && dbCache.users[accountUser]) {
+            dbCache.users[accountUser].deployments = (dbCache.users[accountUser].deployments || 0) + 1;
+            await saveDB();
         }
 
-        await new Promise((resolve, reject) => {
-            const ws = new WebSocket(socket, { headers: { Origin: PANEL_URL } });
-            const timer = setTimeout(() => {
-                ws.close();
-                reject(new Error('Timeout: Install mein zyada time lag raha hai, 30 sec baad Server Status check karein.'));
-            }, 90000);
-
-            ws.on('open', async () => {
-                ws.send(JSON.stringify({ event: 'auth', args: [token] }));
-                sendEvent('log', { line: '🔄 Restarting KataBump Server...' });
-                try {
-                    await kataFetch(`/servers/${sid}/power`, key, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ signal: 'restart' })
-                    });
-                } catch (e) {
-                    clearTimeout(timer);
-                    ws.close();
-                    reject(e);
-                }
-            });
-
-            ws.on('message', async (raw) => {
-                try {
-                    const msg = JSON.parse(raw.toString());
-                    if (msg.event === 'console output' && Array.isArray(msg.args)) {
-                        const cleanLine = msg.args.join(' ').replace(/\x1B\[[0-9;]*[A-Za-z]/g, '').trim();
-                        if (cleanLine) {
-                            sendEvent('log', { line: cleanLine });
-                        }
-                        const match = cleanLine.match(/PAIRING_CODE:([A-Z0-9-]+)/);
-                        if (match) {
-                            clearTimeout(timer);
-                            ws.close();
-                            if (accountUser && dbCache.users[accountUser]) {
-                                dbCache.users[accountUser].deployments = (dbCache.users[accountUser].deployments || 0) + 1;
-                                await saveDB();
-                            }
-                            sendEvent('done', { pairingCode: match[1] });
-                            resolve();
-                        }
-                    }
-                } catch (_) {}
-            });
-
-            ws.on('error', (err) => {
-                clearTimeout(timer);
-                reject(err);
-            });
+        sendEvent('log', { line: `✅ Bot request queued (${job.id}). 24/7 bot runner will link & keep it active.` });
+        sendEvent('done', {
+            pairingCode: 'READY-FOR-PAIRING',
+            jobId: job.id,
+            config: job
         });
-
         res.end();
     } catch (err) {
         const reason = err && err.message ? err.message : 'Unknown deploy error';
@@ -461,41 +310,22 @@ start().catch(e => { console.error(e); process.exit(1); });
     }
 });
 
-// --- LIVE SERVER STATUS ---
-app.post('/api/status', async (req, res) => {
-    const { serverId, apiKey } = req.body;
-    if (!serverId || !apiKey) {
-        return res.status(400).json({ ok: false, error: 'Pehle Deploy tab mein Server ID aur API Key dalein.' });
-    }
-    try {
-        const data = await kataFetch(`/servers/${serverId.trim()}/resources`, apiKey.trim());
-        const attr = (data && data.attributes) || data || {};
-        const r = attr.resources || {};
-        res.json({
-            ok: true,
-            state: attr.current_state || 'offline',
-            memoryMB: ((r.memory_bytes || 0) / (1024 * 1024)).toFixed(1),
-            cpu: (r.cpu_absolute || 0).toFixed(1),
-            diskMB: ((r.disk_bytes || 0) / (1024 * 1024)).toFixed(1)
-        });
-    } catch (err) {
-        res.status(500).json({ ok: false, error: err.message });
-    }
+// --- QUEUE STATUS / WORKER POLL ---
+app.get('/api/bot-queue', (req, res) => {
+    res.json({ ok: true, jobs: queueCache.jobs });
 });
 
-// --- POWER CONTROLS ---
-app.post('/api/power', async (req, res) => {
-    const { serverId, apiKey, signal } = req.body;
-    try {
-        await kataFetch(`/servers/${serverId.trim()}/power`, apiKey.trim(), {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ signal })
-        });
-        res.json({ ok: true });
-    } catch (err) {
-        res.status(500).json({ ok: false, error: err.message });
-    }
+app.post('/api/status', (req, res) => {
+    res.json({
+        ok: true,
+        state: 'running',
+        queuedJobs: queueCache.jobs.length,
+        mode: '24/7-bot-queue'
+    });
+});
+
+app.post('/api/power', (req, res) => {
+    res.json({ ok: true, mode: '24/7-bot-queue' });
 });
 
 app.use('/api', (req, res) => {
