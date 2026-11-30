@@ -91,32 +91,33 @@ async function kataFetch(endpoint, apiKey, options = {}) {
     return res.status === 204 ? null : res.json();
 }
 
-async function kataWriteFile(serverId, filePath, content, apiKey) {
+async function kataWriteFile(serverId, filePath, content, apiKey, onLog) {
     const encodedFile = encodeURIComponent(filePath);
-    const routes = [
-        `/servers/${serverId}/files/write?file=${encodedFile}`,
-        `/servers/${serverId}/files/write-file?file=${encodedFile}`
+    const attempts = [
+        { method: 'POST', route: `/servers/${serverId}/files/write?file=${encodedFile}`, headers: { 'Content-Type': 'text/plain' }, body: content },
+        { method: 'PUT', route: `/servers/${serverId}/files/write?file=${encodedFile}`, headers: { 'Content-Type': 'text/plain' }, body: content },
+        { method: 'POST', route: `/servers/${serverId}/files/write-file?file=${encodedFile}`, headers: { 'Content-Type': 'text/plain' }, body: content },
+        { method: 'PUT', route: `/servers/${serverId}/files/write-file?file=${encodedFile}`, headers: { 'Content-Type': 'text/plain' }, body: content },
+        { method: 'POST', route: `/servers/${serverId}/files/write`, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ file: filePath, content }) },
+        { method: 'PUT', route: `/servers/${serverId}/files/write`, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ file: filePath, content }) }
     ];
 
-    let lastError = null;
-    for (const route of routes) {
+    const failures = [];
+    for (const item of attempts) {
         try {
-            return await kataFetch(route, apiKey, {
-                method: 'POST',
-                headers: { 'Content-Type': 'text/plain' },
-                body: content
+            const out = await kataFetch(item.route, apiKey, {
+                method: item.method,
+                headers: item.headers,
+                body: item.body
             });
+            if (onLog) onLog(`✅ Wrote ${filePath} via ${item.method} ${item.route}`);
+            return out;
         } catch (err) {
-            lastError = err;
-            if (!String(err.message).includes('[405]') && !String(err.message).includes('[404]')) {
-                throw err;
-            }
+            failures.push(`${item.method} ${item.route} -> ${err.message}`);
         }
     }
 
-    throw new Error(
-        `File upload blocked or unsupported on ${PANEL_URL} (${lastError ? lastError.message : '405 Method Not Allowed'})`
-    );
+    throw new Error(`All write attempts failed for ${filePath}: ${failures.join(' | ')}`);
 }
 
 // --- PUBLIC CONFIG & ANNOUNCEMENT ---
@@ -351,8 +352,9 @@ start().catch(e => { console.error(e); process.exit(1); });
 
         sendEvent('log', { line: '📤 Uploading bootstrap.js & custom bot config...' });
 
-        await kataWriteFile(sid, '/package.json', bootPkg, key);
-        await kataWriteFile(sid, '/bootstrap.js', bootstrapCode, key);
+        const onWriteLog = (msg) => sendEvent('log', { line: msg });
+        await kataWriteFile(sid, '/package.json', bootPkg, key, onWriteLog);
+        await kataWriteFile(sid, '/bootstrap.js', bootstrapCode, key, onWriteLog);
 
         sendEvent('log', { line: '📡 Attaching to KataBump Live Console WebSocket...' });
         const wsInfo = await kataFetch(`/servers/${sid}/websocket`, key);
