@@ -1,0 +1,1772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HIMANSHU VIP BOT — Official Portal</title>
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#000000" />
+  <style>
+    :root {
+      --bg: #0b0d14;
+      --card: #141824;
+      --card-2: #1b2030;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #f59e0b;
+      --accent-text: #0b0d14;
+      --border: #262c3d;
+      --success: #10b981;
+      --danger: #ef4444;
+    }
+
+    /* 1. PURE BLACK + FALLING STARS THEME */
+    [data-theme="black"] {
+      --bg: #000000;
+      --card: rgba(9, 9, 11, 0.88);
+      --card-2: rgba(18, 18, 22, 0.92);
+      --text: #ffffff;
+      --muted: #a1a1aa;
+      --accent: #ffffff;
+      --accent-text: #000000;
+      --border: #27272a;
+    }
+    [data-theme="black"] body {
+      background: #000000;
+    }
+    [data-theme="black"] .card {
+      backdrop-filter: blur(4px);
+      animation: blackBorderPulse 4.5s ease-in-out infinite;
+    }
+    @keyframes blackBorderPulse {
+      0%, 100% { box-shadow: 0 0 0 rgba(255,255,255,0); border-color: #27272a; }
+      50% { box-shadow: 0 0 22px rgba(255,255,255,0.09); border-color: #52525b; }
+    }
+
+    /* 2. SPECIAL ONI DEMON (APPLE IPHONE STYLE 👹) */
+    [data-theme="oni"] {
+      --bg: #0c0306;
+      --card: rgba(26, 7, 13, 0.88);
+      --card-2: rgba(42, 10, 20, 0.92);
+      --text: #fff1f2;
+      --muted: #fda4af;
+      --accent: #ff2a55;
+      --accent-text: #ffffff;
+      --border: #591627;
+    }
+    [data-theme="oni"] body {
+      background: radial-gradient(circle at top, #290611 0%, #090204 75%);
+    }
+    [data-theme="oni"] .card {
+      backdrop-filter: blur(8px);
+      box-shadow: 0 12px 35px rgba(255, 42, 85, 0.16);
+    }
+
+    /* 3. FIRE THEME */
+    [data-theme="fire"] {
+      --bg: #140502;
+      --card: rgba(36, 10, 4, 0.88);
+      --card-2: rgba(56, 15, 6, 0.92);
+      --text: #fff7ed;
+      --muted: #fdba74;
+      --accent: #f97316;
+      --accent-text: #140502;
+      --border: #7c2d12;
+    }
+    [data-theme="fire"] body {
+      background: radial-gradient(circle at bottom, #7c2d12 0%, #270903 45%, #0d0201 90%);
+    }
+    [data-theme="fire"] .card {
+      box-shadow: 0 10px 30px rgba(249, 115, 22, 0.18);
+    }
+
+    /* 4. FIGHT THEME */
+    [data-theme="fight"] {
+      --bg: #0d0609;
+      --card: rgba(27, 11, 18, 0.89);
+      --card-2: rgba(43, 16, 28, 0.93);
+      --text: #fef2f2;
+      --muted: #fca5a5;
+      --accent: #ef4444;
+      --accent-text: #ffffff;
+      --border: #7f1d1d;
+    }
+    [data-theme="fight"] body {
+      background: linear-gradient(135deg, #190509 0%, #0b0914 55%, #24070d 100%);
+      background-size: 200% 200%;
+      animation: fightArenaShift 7s ease infinite;
+    }
+    @keyframes fightArenaShift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    /* 5. CYBER NEON ANIMATED THEME */
+    [data-theme="cyber"] {
+      --bg: #060b19;
+      --card: #0e1629;
+      --card-2: #15213d;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #00f5d4;
+      --accent-text: #060b19;
+      --border: #1e293b;
+    }
+    [data-theme="cyber"] body {
+      background: linear-gradient(135deg, #060b19 0%, #0b1736 50%, #060b19 100%);
+      background-size: 200% 200%;
+      animation: cyberGradShift 9s ease infinite;
+    }
+    @keyframes cyberGradShift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    /* 6. OCEAN AURORA ANIMATED THEME */
+    [data-theme="ocean"] {
+      --bg: #08121e;
+      --card: #102033;
+      --card-2: #162c46;
+      --text: #f0f9ff;
+      --muted: #7dd3fc;
+      --accent: #38bdf8;
+      --accent-text: #08121e;
+      --border: #1e3a5f;
+    }
+    [data-theme="ocean"] body {
+      background: linear-gradient(160deg, #071324 0%, #0c263b 50%, #071324 100%);
+      background-size: 200% 200%;
+      animation: oceanWaveShift 10s ease infinite;
+    }
+    @keyframes oceanWaveShift {
+      0% { background-position: 0% 0%; }
+      50% { background-position: 100% 100%; }
+      100% { background-position: 0% 0%; }
+    }
+
+    /* 7. LIGHT MODE */
+    [data-theme="light"] {
+      --bg: #f3f4f6;
+      --card: #ffffff;
+      --card-2: #f9fafb;
+      --text: #111827;
+      --muted: #4b5563;
+      --accent: #d97706;
+      --accent-text: #ffffff;
+      --border: #e5e7eb;
+    }
+
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); transition: 0.25s; min-height: 100vh; position: relative; overflow-x: hidden; }
+
+    /* Background Theme Layers */
+    .theme-bg-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+      display: none;
+    }
+
+    /* Falling Stars in Pure Black Theme */
+    [data-theme="black"] .stars-layer { display: block; }
+    .falling-star {
+      position: absolute;
+      top: -20px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 0 8px rgba(255, 255, 255, 0.85);
+      animation: starFallDown linear infinite;
+    }
+    @keyframes starFallDown {
+      0% { transform: translateY(-20px) translateX(0px); opacity: 0; }
+      15% { opacity: 0.9; }
+      85% { opacity: 0.85; }
+      100% { transform: translateY(105vh) translateX(-28px); opacity: 0; }
+    }
+
+    /* Fullscreen iPhone Oni Emoji Background Layer */
+    [data-theme="oni"] .oni-bg-layer { display: block; }
+    .oni-float {
+      position: absolute;
+      user-select: none;
+      opacity: 0.24;
+      filter: drop-shadow(0 0 14px rgba(255, 42, 85, 0.55));
+      animation: oniDrift linear infinite;
+    }
+    @keyframes oniDrift {
+      0% { transform: translateY(0px) rotate(-8deg) scale(1); }
+      50% { transform: translateY(-22px) rotate(8deg) scale(1.07); }
+      100% { transform: translateY(0px) rotate(-8deg) scale(1); }
+    }
+
+    /* Fire Rising Sparks Background Layer */
+    [data-theme="fire"] .fire-layer { display: block; }
+    .fire-spark {
+      position: absolute;
+      bottom: -30px;
+      user-select: none;
+      opacity: 0.35;
+      filter: drop-shadow(0 0 10px rgba(249, 115, 22, 0.7));
+      animation: fireRiseUp linear infinite;
+    }
+    @keyframes fireRiseUp {
+      0% { transform: translateY(0px) translateX(0px) scale(0.85); opacity: 0; }
+      20% { opacity: 0.45; }
+      80% { opacity: 0.35; }
+      100% { transform: translateY(-108vh) translateX(18px) scale(1.15); opacity: 0; }
+    }
+
+    /* Fight Clash Background Layer */
+    [data-theme="fight"] .fight-layer { display: block; }
+    .fight-token {
+      position: absolute;
+      user-select: none;
+      opacity: 0.22;
+      filter: drop-shadow(0 0 12px rgba(239, 68, 68, 0.6));
+      animation: fightClashPulse ease-in-out infinite;
+    }
+    @keyframes fightClashPulse {
+      0%, 100% { transform: scale(0.95) rotate(-10deg); }
+      50% { transform: scale(1.12) rotate(10deg); }
+    }
+
+    .nav, .auth-box, .container, .footer, .announce-bar { position: relative; z-index: 2; }
+
+    .announce-bar {
+      background: var(--card-2);
+      border-bottom: 1px solid var(--accent);
+      color: var(--accent);
+      padding: 8px 16px;
+      text-align: center;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    .nav {
+      max-width: 980px; margin: auto; padding: 14px 20px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand { font-size: 1.25rem; font-weight: 800; color: var(--accent); letter-spacing: 0.5px; display: flex; align-items: center; gap: 8px; }
+    .badge { font-size: 0.72rem; background: var(--accent); color: var(--accent-text); padding: 2px 8px; border-radius: 999px; font-weight: 800; }
+    .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .pill-btn {
+      background: var(--card); color: var(--text); border: 1px solid var(--border);
+      padding: 8px 14px; border-radius: 999px; cursor: pointer; font-weight: 600; font-size: 0.84rem;
+      transition: 0.2s; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .pill-btn:hover { border-color: var(--accent); }
+    .user-chip {
+      background: var(--card-2); border: 1px solid var(--accent); color: var(--accent);
+      padding: 6px 12px; border-radius: 999px; font-size: 0.82rem; font-weight: 700;
+    }
+
+    .container { max-width: 860px; margin: 22px auto; padding: 0 16px; }
+    .auth-box { max-width: 450px; margin: 36px auto; padding: 0 16px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 24px; margin-bottom: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.22);
+    }
+    h1, h2, h3 { margin: 0 0 8px; }
+    p.sub { margin: 0 0 20px; color: var(--muted); font-size: 0.93rem; line-height: 1.5; }
+    label { display: block; font-size: 0.84rem; font-weight: 600; margin-bottom: 6px; color: var(--muted); }
+    input, select, textarea {
+      width: 100%; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); margin-bottom: 14px; font-size: 0.94rem;
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+    .btn-primary {
+      width: 100%; padding: 13px; border: none; border-radius: 12px; background: var(--accent);
+      color: var(--accent-text); font-size: 0.98rem; font-weight: 800; cursor: pointer; transition: 0.2s;
+    }
+    .btn-primary:hover { opacity: 0.92; }
+    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+    .link-btn { background: none; border: none; color: var(--accent); font-weight: 700; cursor: pointer; padding: 0; font-size: 0.86rem; }
+    .link-btn:hover { text-decoration: underline; }
+    .help-banner {
+      background: var(--card-2); border: 1px solid var(--accent); border-radius: 12px;
+      padding: 12px 16px; margin-bottom: 18px; display: flex; justify-content: space-between;
+      align-items: center; flex-wrap: wrap; gap: 10px; font-size: 0.88rem;
+    }
+
+    .saved-row {
+      display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+      background: var(--card-2); border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px 12px; margin-bottom: 14px;
+    }
+    .saved-row select { margin-bottom: 0; flex: 1; min-width: 180px; }
+
+    .config-box {
+      background: var(--card-2); border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px; margin-bottom: 16px;
+    }
+    .config-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-top: 10px;
+    }
+    .config-grid input, .config-grid select { margin-bottom: 0; }
+
+    .terminal-box {
+      margin-top: 18px;
+      background: #06080d;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      display: none;
+    }
+    .terminal-head {
+      background: #111521;
+      padding: 8px 14px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+    }
+    .terminal-logs {
+      padding: 12px 14px;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 0.8rem;
+      color: #34d399;
+      max-height: 210px;
+      overflow-y: auto;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .auth-tabs {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+      background: var(--bg); padding: 5px; border-radius: 12px; border: 1px solid var(--border);
+      margin-bottom: 18px;
+    }
+    .auth-tab {
+      padding: 10px; border: none; border-radius: 9px; background: transparent;
+      color: var(--muted); font-weight: 700; cursor: pointer; font-size: 0.9rem;
+    }
+    .auth-tab.active { background: var(--accent); color: var(--accent-text); }
+
+    .tabs {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px;
+      background: var(--card); padding: 6px; border-radius: 14px; border: 1px solid var(--border);
+      margin-bottom: 20px;
+    }
+    .tab-btn {
+      padding: 11px 8px; border: none; border-radius: 10px; background: transparent;
+      color: var(--muted); font-weight: 700; font-size: 0.86rem; cursor: pointer; transition: 0.2s;
+    }
+    .tab-btn.active { background: var(--accent); color: var(--accent-text); }
+
+    .power-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    .power-row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
+    .code-box {
+      margin-top: 20px; padding: 18px; border-radius: 12px; border: 2px dashed var(--accent);
+      background: var(--card-2); text-align: center; display: none;
+    }
+    .pairing-digits { font-size: 2rem; font-weight: 900; letter-spacing: 4px; color: var(--accent); margin: 8px 0; }
+    .status { margin-top: 14px; font-size: 0.92rem; color: var(--accent); text-align: center; font-weight: 600; }
+
+    .guide-step {
+      background: var(--card-2); border: 1px solid var(--border); border-radius: 14px;
+      padding: 18px; margin-bottom: 16px;
+    }
+    .step-header { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .step-num {
+      background: var(--accent); color: var(--accent-text); font-weight: 900;
+      width: 28px; height: 28px; border-radius: 50%; display: inline-flex;
+      align-items: center; justify-content: center; font-size: 0.9rem; flex-shrink: 0;
+    }
+    .step-title { font-size: 1.05rem; font-weight: 800; color: var(--text); }
+    .step-body { color: var(--muted); font-size: 0.92rem; line-height: 1.65; margin: 0; }
+    .ui-path {
+      background: var(--bg); border: 1px dashed var(--accent); border-radius: 10px;
+      padding: 10px 14px; margin-top: 10px; font-family: monospace; font-size: 0.85rem;
+      color: var(--accent); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+    }
+    .kata-link-btn {
+      background: var(--accent); color: var(--accent-text); padding: 6px 12px;
+      border-radius: 8px; font-weight: 800; font-size: 0.8rem; text-decoration: none;
+      font-family: system-ui, -apple-system, sans-serif; display: inline-block;
+    }
+    .example-tag {
+      background: var(--card); border: 1px solid var(--border); color: var(--text);
+      padding: 3px 8px; border-radius: 6px; font-size: 0.8rem;
+    }
+
+    .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 16px 0; }
+    .stat-card {
+      background: var(--card-2); border: 1px solid var(--border); border-radius: 12px; padding: 16px; text-align: center;
+    }
+    .stat-label { font-size: 0.8rem; color: var(--muted); font-weight: 600; margin-bottom: 6px; }
+    .stat-val { font-size: 1.35rem; font-weight: 900; color: var(--accent); text-transform: uppercase; }
+
+    .user-row {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+      background: var(--card-2); border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px 14px; margin-bottom: 10px;
+    }
+    .user-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    .support-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .support-card {
+      background: var(--card-2); border: 1px solid var(--border); border-radius: 12px; padding: 16px;
+      text-align: center; text-decoration: none; color: var(--text); transition: 0.2s; display: block;
+    }
+    .support-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+    .support-icon { font-size: 1.8rem; margin-bottom: 6px; }
+    details {
+      background: var(--card-2); border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px 14px; margin-bottom: 10px;
+    }
+    summary { font-weight: 700; cursor: pointer; color: var(--text); }
+    details p { margin: 8px 0 0; color: var(--muted); font-size: 0.9rem; line-height: 1.5; }
+
+    .hidden { display: none !important; }
+    .footer { text-align: center; color: var(--muted); font-size: 0.85rem; padding: 20px 0 40px; }
+    a { color: var(--accent); }
+  </style>
+</head>
+<body>
+
+  <!-- Animated Theme Background Layers -->
+  <div class="theme-bg-layer stars-layer" id="starsBgLayer"></div>
+  <div class="theme-bg-layer oni-bg-layer" id="oniBgLayer"></div>
+  <div class="theme-bg-layer fire-layer" id="fireBgLayer"></div>
+  <div class="theme-bg-layer fight-layer" id="fightBgLayer"></div>
+
+  <div class="announce-bar" id="announceBar">🔥 Welcome to HIMANSHU VIP BOT v4.3!</div>
+
+  <div class="nav">
+    <div class="brand">👑 HIMANSHU VIP BOT <span class="badge">v4.3</span></div>
+    <div class="controls">
+      <span class="user-chip hidden" id="navUserBadge">👤 User</span>
+      <button class="pill-btn hidden" id="installAppBtn">📲 Install App</button>
+      <button class="pill-btn" id="themeBtn">🎨 Theme: VIP Gold</button>
+      <button class="pill-btn" id="langBtn">🌐 Hinglish</button>
+      <button class="pill-btn hidden" id="logoutBtn" onclick="logoutUser()">🚪 Logout</button>
+    </div>
+  </div>
+
+  <!-- 1. AUTH SCREEN -->
+  <div class="auth-box" id="authSection">
+    <div class="card">
+      <div class="auth-tabs" id="authTabsBar">
+        <button class="auth-tab active" id="tabRegBtn" onclick="setAuthMode('register')" data-i18n="tabSignup">✨ Create Account</button>
+        <button class="auth-tab" id="tabLogBtn" onclick="setAuthMode('login')" data-i18n="tabSignin">🔐 Login</button>
+      </div>
+
+      <h2 id="authTitle" data-i18n="regTitle">✨ Naya VIP Account Banayein</h2>
+      <p class="sub" id="authSub" data-i18n="regSub">Bot deploy karne ke liye pehle apna free account register karein.</p>
+
+      <div id="nameGroup">
+        <label id="lblNameField" data-i18n="lblName">Aapka Poora Naam</label>
+        <input type="text" id="authName" placeholder="e.g. Himanshu" />
+      </div>
+
+      <label data-i18n="lblEmail">Email ya WhatsApp Number</label>
+      <input type="text" id="authUser" placeholder="user@gmail.com ya 918595142791" />
+
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <label id="lblPassField" data-i18n="lblPass" style="margin-bottom:6px;">Password (kam se kam 4 digit)</label>
+        <button type="button" class="link-btn hidden" id="forgotLinkBtn" onclick="setAuthMode('forgot')" style="margin-bottom:6px;" data-i18n="forgotLink">🔑 Forgot Password?</button>
+      </div>
+      <input type="password" id="authPass" placeholder="••••••••" />
+
+      <div id="confirmGroup">
+        <label data-i18n="lblConfirmPass">Confirm Password</label>
+        <input type="password" id="authConfirmPass" placeholder="Dobara password dalein" />
+      </div>
+
+      <button class="btn-primary" id="authSubmitBtn" onclick="handleAuth()" data-i18n="btnRegister">✅ Account Banayein</button>
+
+      <div class="status" id="authStatus"></div>
+
+      <div id="forgotFooter" class="hidden" style="margin-top:16px; text-align:center; display:flex; flex-direction:column; gap:10px;">
+        <button type="button" class="link-btn" onclick="setAuthMode('login')" data-i18n="backLogin">← Wapas Login Par Jayein</button>
+        <a href="https://wa.me/918595142791?text=Hello%20Himanshu%20Bhai%2C%20main%20apna%20VIP%20Portal%20ka%20Email%2FNumber%20bhool%20gaya%20hoon.%20Please%20help%20karein." target="_blank" rel="noopener noreferrer" style="font-size:0.84rem;" data-i18n="forgotWaHelp">💬 Email/Number bhi bhool gaye? WhatsApp Support se help lein</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. MAIN DASHBOARD -->
+  <div class="container hidden" id="dashboardSection">
+
+    <div class="tabs" id="mainTabsBar">
+      <button class="tab-btn active" id="navTabDeploy" onclick="switchTab('deploy', this)" data-i18n="tabDeploy">🚀 Deploy Bot</button>
+      <button class="tab-btn" id="navTabGuide" onclick="switchTab('guide', this)" data-i18n="tabGuide">📖 Setup Guide</button>
+      <button class="tab-btn" id="navTabMonitor" onclick="switchTab('monitor', this)" data-i18n="tabMonitor">📊 Server Status</button>
+      <button class="tab-btn" id="navTabSupport" onclick="switchTab('support', this)" data-i18n="tabSupport">🎧 Support</button>
+      <button class="tab-btn" id="navTabAdmin" onclick="switchTab('admin', this)">🔐 Admin Key</button>
+    </div>
+
+    <!-- TAB 1: DEPLOYER + MULTI-SERVER SWITCHER + CUSTOM CONFIG -->
+    <div id="tab-deploy">
+      <div class="card">
+        <h2 data-i18n="title">1-Click KataBump Bot Deployer</h2>
+        <p class="sub" data-i18n="subtitle">Apni KataBump ID, API Key aur WhatsApp number dalo — bot automatically deploy hokar pairing code dega.</p>
+
+        <div class="help-banner">
+          <span data-i18n="bannerTxt">🆕 Pehli baar chala rahe hain? Server ID aur API Key nikalna seekhein:</span>
+          <button class="pill-btn" onclick="openGuideTab()" data-i18n="bannerBtn">📖 Shuru Se Guide Dekhein</button>
+        </div>
+
+        <!-- Saved Servers Switcher -->
+        <div class="saved-row">
+          <select id="savedServersSelect" onchange="loadSelectedServer()">
+            <option value="">💾 Saved Servers (Quick Switch)</option>
+          </select>
+          <button type="button" class="pill-btn" onclick="saveCurrentServerPreset()">➕ Save Server</button>
+          <button type="button" class="pill-btn" onclick="removeSelectedServerPreset()">🗑️ Remove</button>
+        </div>
+
+        <label data-i18n="lblServer">KataBump Server ID (jaise a1b2c3d4)</label>
+        <input type="text" id="serverId" placeholder="Server Settings se ID copy karein" />
+
+        <label data-i18n="lblApi">KataBump API Key (ptlc_...)</label>
+        <input type="password" id="apiKey" placeholder="Account -> API Credentials se key paste karein" />
+
+        <label data-i18n="lblPhone">WhatsApp Number (Country Code ke saath)</label>
+        <input type="text" id="phoneNumber" placeholder="918595142791" />
+
+        <div class="config-box">
+          <div style="font-weight:800; font-size:0.9rem; color:var(--accent);" data-i18n="cfgHead">⚙️ Custom Bot Settings (Optional)</div>
+          <div class="config-grid">
+            <div>
+              <label data-i18n="cfgPrefix">Command Prefix</label>
+              <select id="botPrefix">
+                <option value="!">! (Default: !menu)</option>
+                <option value=".">. (Dot: .menu)</option>
+                <option value="#"># (Hash: #menu)</option>
+                <option value="*">* (Star: *menu)</option>
+              </select>
+            </div>
+            <div>
+              <label data-i18n="cfgName">Bot Display Name</label>
+              <input type="text" id="botName" value="HIMANSHU VIP BOT" placeholder="HIMANSHU VIP BOT" />
+            </div>
+            <div>
+              <label data-i18n="cfgRead">Auto-Read Status</label>
+              <select id="autoRead">
+                <option value="true">✅ ON</option>
+                <option value="false">❌ OFF</option>
+              </select>
+            </div>
+          </div>
+          <div style="margin-top:10px;">
+            <label data-i18n="cfgWelcome">Custom Welcome / Status Note</label>
+            <input type="text" id="welcomeNote" value="👑 HIMANSHU VIP BOT Online!" placeholder="Bot startup/welcome note..." style="margin-bottom:0;" />
+          </div>
+        </div>
+
+        <button class="btn-primary" id="deployBtn" data-i18n="deployBtn">🚀 Deploy & Get Pairing Code</button>
+
+        <div class="power-row">
+          <button class="pill-btn" onclick="powerAction('restart')" data-i18n="btnRestart">🔄 Restart Bot</button>
+          <button class="pill-btn" onclick="powerAction('stop')" data-i18n="btnStop">⏹️ Stop Bot</button>
+        </div>
+
+        <div class="status" id="statusText"></div>
+
+        <div class="terminal-box" id="terminalBox">
+          <div class="terminal-head">
+            <span>📟 LIVE KATABUMP DEPLOY CONSOLE</span>
+            <span id="termBadge" style="color:#34d399;">● STREAMING</span>
+          </div>
+          <div class="terminal-logs" id="terminalLogs"></div>
+        </div>
+
+        <div class="code-box" id="codeBox">
+          <div data-i18n="codeLabel">WhatsApp -> Linked Devices -> Link with Phone Number mein yeh code dalo:</div>
+          <div class="pairing-digits" id="pairingCode">---- ----</div>
+          <button class="pill-btn" onclick="copyCode()" id="copyBtn">📋 Copy Code</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: SETUP GUIDE -->
+    <div id="tab-guide" class="hidden">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:16px;">
+          <div>
+            <h2 data-i18n="gMainTitle">📖 Shuru Se End Tak Full Setup Guide</h2>
+            <p class="sub" style="margin-bottom:0;" data-i18n="gMainSub">Neeche diye asli KataBump links par click karke sirf 5 steps mein apna Bot chalu karein.</p>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <a href="https://dashboard.katabump.com" target="_blank" rel="noopener noreferrer" class="kata-link-btn">🌐 KataBump Dashboard ↗</a>
+            <a href="https://panel.katabump.com" target="_blank" rel="noopener noreferrer" class="pill-btn">🖥️ KataBump Panel ↗</a>
+          </div>
+        </div>
+
+        <div class="guide-step">
+          <div class="step-header">
+            <span class="step-num">1</span>
+            <span class="step-title" data-i18n="s1Title">KataBump Par Free Account & Server Banayein</span>
+          </div>
+          <p class="step-body" data-i18n="s1Desc">Sabse pehle neeche diye <b>Open KataBump Dashboard</b> button par click karke apna free account banayein aur ek free Node.js server create karein. Server banne ke baad <b>Open KataBump Panel</b> par click karke apna server kholein.</p>
+          <div class="ui-path">
+            <span>🔗 https://dashboard.katabump.com</span>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <a href="https://dashboard.katabump.com" target="_blank" rel="noopener noreferrer" class="kata-link-btn">1. Open Dashboard ↗</a>
+              <a href="https://panel.katabump.com" target="_blank" rel="noopener noreferrer" class="kata-link-btn">2. Open Panel ↗</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="guide-step">
+          <div class="step-header">
+            <span class="step-num">2</span>
+            <span class="step-title" data-i18n="s2Title">Server ID Kaise Nikalein?</span>
+          </div>
+          <p class="step-body" data-i18n="s2Desc">KataBump Panel mein apne server par click karein, phir upar ya side menu mein <b>Settings</b> tab kholein. Wahan <b>Debug Information / Server Details</b> box mein aapko <b>Server ID</b> dikhegi — us par click karte hi woh copy ho jayegi.</p>
+          <div class="ui-path">
+            <span>📍 Panel -> Your Server -> Settings -> Server ID</span>
+            <a href="https://panel.katabump.com" target="_blank" rel="noopener noreferrer" class="kata-link-btn">Open Panel Settings ↗</a>
+          </div>
+        </div>
+
+        <div class="guide-step">
+          <div class="step-header">
+            <span class="step-num">3</span>
+            <span class="step-title" data-i18n="s3Title">KataBump API Key (ptlc_...) Kaise Nikalein?</span>
+          </div>
+          <p class="step-body" data-i18n="s3Desc">Neeche diye <b>Direct API Credentials</b> button par click karein (ya Panel mein top-right Profile Icon -> <b>API Credentials</b> kholein). Description mein koi bhi naam (jaise <code>vipbot</code>) likh kar <b>Create</b> dabayein. Jo <code>ptlc_</code> se shuru hone wali key aaye use turant copy kar lein.</p>
+          <div class="ui-path">
+            <span>🔑 https://panel.katabump.com/account/api</span>
+            <a href="https://panel.katabump.com/account/api" target="_blank" rel="noopener noreferrer" class="kata-link-btn">Direct API Credentials ↗</a>
+          </div>
+        </div>
+
+        <div class="guide-step">
+          <div class="step-header">
+            <span class="step-num">4</span>
+            <span class="step-title" data-i18n="s4Title">Website Par Details Daal Kar Deploy Karein</span>
+          </div>
+          <p class="step-body" data-i18n="s4Desc">Ab is website ke <b>🚀 Deploy Bot</b> tab mein aayein. Pehle box mein <b>Server ID</b>, doosre mein <b>API Key</b>, aur teesre mein apna <b>WhatsApp Number</b> country code ke saath (bina <code>+</code> lagaye, jaise <code>918595142791</code>) dalein aur <b>Deploy</b> button daba kar 30-50 second wait karein.</p>
+          <div class="ui-path">
+            <span>🚀 Deploy Tab -> Paste ID + API Key + Number -> Click Deploy</span>
+            <span class="example-tag">Number: 91XXXXXXXXXX</span>
+          </div>
+        </div>
+
+        <div class="guide-step">
+          <div class="step-header">
+            <span class="step-num">5</span>
+            <span class="step-title" data-i18n="s5Title">WhatsApp Link Karein (Final Step)</span>
+          </div>
+          <p class="step-body" data-i18n="s5Desc">Screen par 8-digit Pairing Code (jaise <code>ABCD-1234</code>) aate hi <b>Copy Code</b> dabayein. Apne phone mein <b>WhatsApp</b> kholein -> <b>3 Dots (ya Settings) -> Linked Devices -> Link a Device -> Link with phone number instead</b> par click karke code paste karein. 5 second mein aapka bot chalu ho jayega!</p>
+          <div class="ui-path">
+            <span>📱 WhatsApp -> Linked Devices -> Link with Phone Number</span>
+            <span class="example-tag">Type: !menu</span>
+          </div>
+        </div>
+
+        <button class="btn-primary" onclick="goBackToDeploy()" data-i18n="gReadyBtn">✅ Samajh Gaya — Ab Deploy Karein</button>
+
+        <div style="margin-top:16px; text-align:center;">
+          <a href="https://api.github.com/repos/jsrhimanshh/himanshu-bot-release/zipball" target="_blank" rel="noopener noreferrer" data-i18n="zipLink">📦 Manual Locked Bot ZIP Download Karein</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: SERVER STATUS -->
+    <div id="tab-monitor" class="hidden">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <div>
+            <h2 data-i18n="monTitle">📊 Live KataBump Server Monitor</h2>
+            <p class="sub" style="margin-bottom:0;" data-i18n="monSub">Apne bot server ki live condition, RAM aur CPU usage check karein.</p>
+          </div>
+          <button class="pill-btn" onclick="checkServerStatus()" id="refreshStatusBtn">🔄 Refresh Status</button>
+        </div>
+
+        <div class="stat-grid">
+          <div class="stat-card">
+            <div class="stat-label" data-i18n="stState">Server Status</div>
+            <div class="stat-val" id="valState">--</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label" data-i18n="stRam">RAM Used</div>
+            <div class="stat-val" id="valRam">-- MB</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label" data-i18n="stCpu">CPU Load</div>
+            <div class="stat-val" id="valCpu">-- %</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label" data-i18n="stDisk">Disk Used</div>
+            <div class="stat-val" id="valDisk">-- MB</div>
+          </div>
+        </div>
+
+        <div class="power-row-3">
+          <button class="pill-btn" onclick="powerAction('start')">▶️ Start</button>
+          <button class="pill-btn" onclick="powerAction('restart')">🔄 Restart</button>
+          <button class="pill-btn" onclick="powerAction('stop')">⏹️ Stop</button>
+        </div>
+
+        <div class="status" id="monitorStatus"></div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0;" data-i18n="accTitle">👤 Aapki VIP Profile</h3>
+        <p style="color:var(--muted); margin:6px 0;"><b>Name:</b> <span id="profName">-</span></p>
+        <p style="color:var(--muted); margin:6px 0;"><b>Account ID:</b> <span id="profUser">-</span></p>
+        <p style="color:var(--muted); margin:6px 0;"><b>Bot Version:</b> HIMANSHU VIP BOT (Protected Release)</p>
+      </div>
+    </div>
+
+    <!-- TAB 4: SUPPORT -->
+    <div id="tab-support" class="hidden">
+      <div class="card">
+        <h2 data-i18n="supTitle">🎧 VIP Customer Support</h2>
+        <p class="sub" data-i18n="supSub">Koi error aa raha hai ya naya feature chahiye? Direct Himanshu se connect karein.</p>
+
+        <div class="support-grid">
+          <a class="support-card" href="https://wa.me/918595142791?text=Hello%20Himanshu%20Bhai%2C%20mujhe%20HIMANSHU%20VIP%20BOT%20mein%20help%20chahiye." target="_blank" rel="noopener noreferrer">
+            <div class="support-icon">💬</div>
+            <b>WhatsApp Support</b>
+            <div style="color:var(--muted); font-size:0.82rem; margin-top:4px;">+91 85951 42791</div>
+          </a>
+          <a class="support-card" href="https://instagram.com/jsr_himanshh" target="_blank" rel="noopener noreferrer">
+            <div class="support-icon">📸</div>
+            <b>Instagram DM</b>
+            <div style="color:var(--muted); font-size:0.82rem; margin-top:4px;">@jsr_himanshh</div>
+          </a>
+          <a class="support-card" href="mailto:himanshhsharma562@gmail.com?subject=HIMANSHU%20VIP%20BOT%20Support">
+            <div class="support-icon">📧</div>
+            <b>Email Support</b>
+            <div style="color:var(--muted); font-size:0.82rem; margin-top:4px;">himanshhsharma562@gmail.com</div>
+          </a>
+        </div>
+
+        <h3 style="margin-top:10px;" data-i18n="ticketTitle">🎫 Raise Support Ticket (Direct WhatsApp)</h3>
+        <label data-i18n="lblIssue">Problem Type Chunein</label>
+        <select id="issueType">
+          <option value="Pairing Code Issue">🔑 Pairing Code Nahi Aa Raha</option>
+          <option value="KataBump Server Error">🖥️ KataBump Deploy / Disk Error</option>
+          <option value="Command Bug">🐞 Bot Command Kaam Nahi Kar Rahi</option>
+          <option value="Custom Feature">✨ Custom Bot / New Command Request</option>
+        </select>
+
+        <label data-i18n="lblMsg">Apni Problem Detail Mein Likhein</label>
+        <textarea id="issueMsg" rows="3" placeholder="Apni problem ya error message yahan likhein..."></textarea>
+
+        <button class="btn-primary" onclick="sendSupportTicket()" data-i18n="btnTicket">📩 Send Ticket on WhatsApp</button>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0;" data-i18n="faqTitle">❓ Aksar Puche Jane Wale Sawal (FAQ)</h3>
+        <details>
+          <summary>Pairing code dalne ke baad bhi bot reply nahi kar raha?</summary>
+          <p>WhatsApp link hone ke baad 5 second wait karein. Apne hi number par <b>!menu</b> ya <b>*menu</b> bhej kar check karein.</p>
+        </details>
+        <details>
+          <summary>KataBump API Key kahan se milti hai?</summary>
+          <p>Direct <a href="https://panel.katabump.com/account/api" target="_blank" rel="noopener noreferrer">panel.katabump.com/account/api</a> kholein -> Description mein kuch bhi likh kar <b>Create</b> dabayein -> Jo <code>ptlc_...</code> key mile use copy karein.</p>
+        </details>
+        <details>
+          <summary>Kya mera WhatsApp number aur API Key safe hai?</summary>
+          <p>Haan, aapki details aapke browser aur aapke hi KataBump server par use hoti hain. Website kisi third-party ke saath data share nahi karti.</p>
+        </details>
+      </div>
+    </div>
+
+    <!-- TAB 5: ADMIN KEY GATE & OWNER CONTROL PANEL -->
+    <div id="tab-admin" class="hidden">
+      <div class="card" id="adminLockCard">
+        <h2>🔐 Owner Admin Key Verification</h2>
+        <p class="sub">Admin Panel kholne ke liye sirf Owner ki Master Key dalein aur Enter dabayein. (No Forgot / No Change)</p>
+
+        <label>Master Admin Key</label>
+        <input type="password" id="adminKeyInput" placeholder="Admin key dalein..." />
+
+        <button class="btn-primary" id="adminUnlockBtn" onclick="unlockAdminPanel()">🔓 Unlock Admin Panel</button>
+        <div class="status" id="adminLockStatus"></div>
+      </div>
+
+      <div id="adminUnlockedPanel" class="hidden">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <div>
+              <h2 style="margin-bottom:4px;">👑 Owner Admin Control Panel</h2>
+              <p class="sub" style="margin-bottom:0;">Sabhi registered users ko manage karein aur live notice update karein.</p>
+            </div>
+            <button class="pill-btn" onclick="lockAdminPanel()">🔒 Lock Admin</button>
+          </div>
+
+          <div class="stat-grid">
+            <div class="stat-card">
+              <div class="stat-label">Total Users</div>
+              <div class="stat-val" id="admTotalUsers">0</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Total Bot Deploys</div>
+              <div class="stat-val" id="admTotalDeploys">0</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Database Mode</div>
+              <div class="stat-val" id="admDbMode" style="font-size:1rem;">LOCAL</div>
+            </div>
+          </div>
+
+          <h3 style="margin-top:16px;">📢 Update Live Announcement Banner</h3>
+          <input type="text" id="admAnnounceInput" placeholder="Sabhi users ko dikhne wala notice likhein..." />
+          <button class="btn-primary" onclick="updateAnnouncement()">💾 Update Notice Banner</button>
+          <div class="status" id="admStatus"></div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+            <h3 style="margin:0;">👥 Registered VIP Users</h3>
+            <button class="pill-btn" onclick="loadAdminPanel()">🔄 Refresh</button>
+          </div>
+          <div id="admUsersList"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="footer">
+    Provided by <b>Himanshu (HIMANSHH)</b> • <a href="https://github.com/jsrhimanshh" target="_blank" rel="noopener noreferrer">GitHub</a> • <a href="https://instagram.com/jsr_himanshh" target="_blank" rel="noopener noreferrer">@jsr_himanshh</a>
+  </div>
+
+  <script>
+    const OWNER_ID = '918595142791';
+    const APPLE_ONI_IMG = 'https://cdn.jsdelivr.net/npm/emoji-datasource-apple/img/apple/64/1f479.png';
+
+    let verifiedAdminKey = '';
+
+    // --- 0. ANIMATED THEME BACKGROUND GENERATORS ---
+    function initThemeBackgrounds() {
+      // 1. Falling Stars for Black Theme
+      const starsLayer = document.getElementById('starsBgLayer');
+      if (starsLayer && starsLayer.children.length === 0) {
+        for (let i = 0; i < 42; i++) {
+          const star = document.createElement('span');
+          const size = (i % 3 === 0) ? 3.5 : (i % 2 === 0 ? 2.5 : 1.8);
+          star.className = 'falling-star';
+          star.style.width = size + 'px';
+          star.style.height = size + 'px';
+          star.style.left = ((i * 29) % 98) + '%';
+          star.style.animationDuration = (4.5 + (i % 6) * 1.1) + 's';
+          star.style.animationDelay = (-((i * 1.3) % 7)).toFixed(1) + 's';
+          starsLayer.appendChild(star);
+        }
+      }
+
+      // 2. iPhone Oni Emoji Background
+      const oniLayer = document.getElementById('oniBgLayer');
+      if (oniLayer && oniLayer.children.length === 0) {
+        const positions = [
+          { top: '4%', left: '5%', size: 52, dur: 6.5, delay: 0 },
+          { top: '12%', left: '26%', size: 38, dur: 8.0, delay: -2 },
+          { top: '7%', left: '52%', size: 58, dur: 7.2, delay: -1 },
+          { top: '15%', left: '78%', size: 44, dur: 6.8, delay: -3 },
+          { top: '26%', left: '12%', size: 46, dur: 7.5, delay: -1.5 },
+          { top: '31%', left: '40%', size: 34, dur: 8.5, delay: -4 },
+          { top: '28%', left: '68%', size: 54, dur: 6.2, delay: -2.2 },
+          { top: '36%', left: '89%', size: 42, dur: 7.8, delay: -0.8 },
+          { top: '48%', left: '4%', size: 60, dur: 7.0, delay: -3.1 },
+          { top: '52%', left: '24%', size: 40, dur: 8.2, delay: -1.2 },
+          { top: '49%', left: '58%', size: 48, dur: 6.7, delay: -2.7 },
+          { top: '55%', left: '82%', size: 56, dur: 7.4, delay: -0.5 },
+          { top: '68%', left: '14%', size: 44, dur: 6.9, delay: -2.0 },
+          { top: '72%', left: '38%', size: 54, dur: 7.9, delay: -3.5 },
+          { top: '69%', left: '66%', size: 36, dur: 8.4, delay: -1.8 },
+          { top: '76%', left: '90%', size: 48, dur: 6.4, delay: -2.9 },
+          { top: '86%', left: '7%', size: 50, dur: 7.3, delay: -1.1 },
+          { top: '89%', left: '30%', size: 42, dur: 6.6, delay: -3.8 },
+          { top: '85%', left: '54%', size: 58, dur: 8.1, delay: -0.9 },
+          { top: '88%', left: '79%', size: 44, dur: 7.1, delay: -2.4 }
+        ];
+
+        positions.forEach(p => {
+          const img = document.createElement('img');
+          img.src = APPLE_ONI_IMG;
+          img.alt = '👹';
+          img.className = 'oni-float';
+          img.style.top = p.top;
+          img.style.left = p.left;
+          img.style.width = p.size + 'px';
+          img.style.height = p.size + 'px';
+          img.style.animationDuration = p.dur + 's';
+          img.style.animationDelay = p.delay + 's';
+          oniLayer.appendChild(img);
+        });
+      }
+
+      // 3. Fire Sparks Rising
+      const fireLayer = document.getElementById('fireBgLayer');
+      if (fireLayer && fireLayer.children.length === 0) {
+        const fireChars = ['🔥', '✨', '🔥', '🔸'];
+        for (let i = 0; i < 22; i++) {
+          const span = document.createElement('span');
+          span.className = 'fire-spark';
+          span.textContent = fireChars[i % fireChars.length];
+          span.style.left = ((i * 19) % 95) + '%';
+          span.style.fontSize = (18 + (i % 4) * 8) + 'px';
+          span.style.animationDuration = (4.2 + (i % 5) * 1.1) + 's';
+          span.style.animationDelay = (-((i * 1.1) % 6)).toFixed(1) + 's';
+          fireLayer.appendChild(span);
+        }
+      }
+
+      // 4. Fight Clash Tokens
+      const fightLayer = document.getElementById('fightBgLayer');
+      if (fightLayer && fightLayer.children.length === 0) {
+        const fightTokens = [
+          { top: '10%', left: '8%', icon: '⚔️', size: 44, dur: 3.2 },
+          { top: '18%', left: '82%', icon: '💥', size: 40, dur: 2.8 },
+          { top: '34%', left: '15%', icon: '🥊', size: 38, dur: 3.6 },
+          { top: '42%', left: '88%', icon: '⚔️', size: 48, dur: 3.0 },
+          { top: '60%', left: '6%', icon: '💥', size: 42, dur: 3.4 },
+          { top: '66%', left: '78%', icon: '⚔️', size: 46, dur: 2.9 },
+          { top: '80%', left: '22%', icon: '🥊', size: 40, dur: 3.5 },
+          { top: '84%', left: '68%', icon: '💥', size: 44, dur: 3.1 }
+        ];
+        fightTokens.forEach((f, idx) => {
+          const el = document.createElement('span');
+          el.className = 'fight-token';
+          el.textContent = f.icon;
+          el.style.top = f.top;
+          el.style.left = f.left;
+          el.style.fontSize = f.size + 'px';
+          el.style.animationDuration = f.dur + 's';
+          el.style.animationDelay = (-idx * 0.6) + 's';
+          fightLayer.appendChild(el);
+        });
+      }
+    }
+    initThemeBackgrounds();
+
+    let deferredPrompt;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      const btn = document.getElementById('installAppBtn');
+      btn.classList.remove('hidden');
+      btn.onclick = async () => {
+        deferredPrompt.prompt();
+        await deferredPrompt.userChoice;
+        btn.classList.add('hidden');
+      };
+    });
+
+    // --- THEMES SWITCHER (GOLD, BLACK STARS, ONI DEMON, FIRE, FIGHT, CYBER, OCEAN, LIGHT) ---
+    const themes = [
+      { id: 'gold', html: '🎨 Theme: VIP Gold' },
+      { id: 'black', html: '✨ Theme: Black Starfall' },
+      { id: 'oni', html: `<img src="${APPLE_ONI_IMG}" width="16" height="16" style="vertical-align:middle;" /> Theme: Oni Demon` },
+      { id: 'fire', html: '🔥 Theme: Fire Blaze' },
+      { id: 'fight', html: '⚔️ Theme: Fight Arena' },
+      { id: 'cyber', html: '⚡ Theme: Cyber Neon' },
+      { id: 'ocean', html: '🌊 Theme: Ocean Aurora' },
+      { id: 'light', html: '☀️ Theme: Light Mode' }
+    ];
+    let themeIdx = 0;
+    const themeBtn = document.getElementById('themeBtn');
+
+    function applyTheme(idx) {
+      themeIdx = idx;
+      const t = themes[themeIdx];
+      if (t.id === 'gold') document.documentElement.removeAttribute('data-theme');
+      else document.documentElement.setAttribute('data-theme', t.id);
+      themeBtn.innerHTML = t.html;
+      localStorage.setItem('vip_selected_theme', t.id);
+    }
+
+    themeBtn.onclick = () => applyTheme((themeIdx + 1) % themes.length);
+
+    const i18nData = {
+      hinglish: {
+        btn: '🌐 Hinglish',
+        tabSignup: '✨ Create Account',
+        tabSignin: '🔐 Login',
+        regTitle: '✨ Naya VIP Account Banayein',
+        regSub: 'Bot deploy karne ke liye pehle apna free account register karein.',
+        lblName: 'Aapka Poora Naam',
+        lblEmail: 'Email ya WhatsApp Number',
+        lblPass: 'Password (kam se kam 4 digit)',
+        lblConfirmPass: 'Confirm Password',
+        btnRegister: '✅ Account Banayein',
+        forgotLink: '🔑 Forgot Password?',
+        backLogin: '← Wapas Login Par Jayein',
+        forgotWaHelp: '💬 Email/Number bhi bhool gaye? WhatsApp Support se help lein',
+        tabDeploy: '🚀 Deploy Bot',
+        tabGuide: '📖 Setup Guide',
+        tabMonitor: '📊 Server Status',
+        tabSupport: '🎧 Support',
+        title: '1-Click KataBump Bot Deployer',
+        subtitle: 'Apni KataBump ID, API Key aur WhatsApp number dalo — bot automatically deploy hokar pairing code dega.',
+        bannerTxt: '🆕 Pehli baar chala rahe hain? Server ID aur API Key nikalna seekhein:',
+        bannerBtn: '📖 Shuru Se Guide Dekhein',
+        lblServer: 'KataBump Server ID (jaise a1b2c3d4)',
+        lblApi: 'KataBump API Key (ptlc_...)',
+        lblPhone: 'WhatsApp Number (Country Code ke saath)',
+        cfgHead: '⚙️ Custom Bot Settings (Optional)',
+        cfgPrefix: 'Command Prefix',
+        cfgName: 'Bot Display Name',
+        cfgRead: 'Auto-Read Status',
+        cfgWelcome: 'Custom Welcome / Status Note',
+        deployBtn: '🚀 Deploy & Get Pairing Code',
+        btnRestart: '🔄 Restart Bot',
+        btnStop: '⏹️ Stop Bot',
+        codeLabel: 'WhatsApp -> Linked Devices -> Link with Phone Number mein yeh code dalo:',
+        gMainTitle: '📖 Shuru Se End Tak Full Setup Guide',
+        gMainSub: 'Neeche diye asli KataBump links par click karke sirf 5 steps mein apna Bot chalu karein.',
+        s1Title: 'KataBump Par Free Account & Server Banayein',
+        s1Desc: 'Sabse pehle neeche diye Open KataBump Dashboard button par click karke apna free account banayein aur ek free Node.js server create karein. Server banne ke baad Open KataBump Panel par click karke apna server kholein.',
+        s2Title: 'Server ID Kaise Nikalein?',
+        s2Desc: 'KataBump Panel mein apne server par click karein, phir upar ya side menu mein Settings tab kholein. Wahan Debug Information / Server Details box mein aapko Server ID dikhegi — us par click karte hi woh copy ho jayegi.',
+        s3Title: 'KataBump API Key (ptlc_...) Kaise Nikalein?',
+        s3Desc: 'Neeche diye Direct API Credentials button par click karein (ya Panel mein top-right Profile Icon -> API Credentials kholein). Description mein koi bhi naam (jaise vipbot) likh kar Create dabayein. Jo ptlc_ se shuru hone wali key aaye use turant copy kar lein.',
+        s4Title: 'Website Par Details Daal Kar Deploy Karein',
+        s4Desc: 'Ab is website ke Deploy Bot tab mein aayein. Pehle box mein Server ID, doosre mein API Key, aur teesre mein apna WhatsApp Number country code ke saath (bina + lagaye, jaise 918595142791) dalein aur Deploy button daba kar 30-50 second wait karein.',
+        s5Title: 'WhatsApp Link Karein (Final Step)',
+        s5Desc: 'Screen par 8-digit Pairing Code aate hi Copy Code dabayein. Apne phone mein WhatsApp kholein -> 3 Dots (ya Settings) -> Linked Devices -> Link a Device -> Link with phone number instead par click karke code paste karein. 5 second mein aapka bot chalu ho jayega!',
+        gReadyBtn: '✅ Samajh Gaya — Ab Deploy Karein',
+        zipLink: '📦 Manual Locked Bot ZIP Download Karein',
+        monTitle: '📊 Live KataBump Server Monitor',
+        monSub: 'Apne bot server ki live condition, RAM aur CPU usage check karein.',
+        stState: 'Server Status',
+        stRam: 'RAM Used',
+        stCpu: 'CPU Load',
+        stDisk: 'Disk Used',
+        accTitle: '👤 Aapki VIP Profile',
+        supTitle: '🎧 VIP Customer Support',
+        supSub: 'Koi error aa raha hai ya naya feature chahiye? Direct Himanshu se connect karein.',
+        ticketTitle: '🎫 Raise Support Ticket (Direct WhatsApp)',
+        lblIssue: 'Problem Type Chunein',
+        lblMsg: 'Apni Problem Detail Mein Likhein',
+        btnTicket: '📩 Send Ticket on WhatsApp',
+        faqTitle: '❓ Aksar Puche Jane Wale Sawal (FAQ)'
+      },
+      en: {
+        btn: '🌐 English',
+        tabSignup: '✨ Create Account',
+        tabSignin: '🔐 Login',
+        regTitle: '✨ Create New VIP Account',
+        regSub: 'You must create a free account first before deploying your bot.',
+        lblName: 'Your Full Name',
+        lblEmail: 'Email or WhatsApp Number',
+        lblPass: 'Password (min 4 characters)',
+        lblConfirmPass: 'Confirm Password',
+        btnRegister: '✅ Create Account',
+        forgotLink: '🔑 Forgot Password?',
+        backLogin: '← Back to Login',
+        forgotWaHelp: '💬 Forgot Email/Number too? Get help via WhatsApp Support',
+        tabDeploy: '🚀 Deploy Bot',
+        tabGuide: '📖 Setup Guide',
+        tabMonitor: '📊 Server Status',
+        tabSupport: '🎧 Support',
+        title: '1-Click KataBump Bot Deployer',
+        subtitle: 'Enter your KataBump Server ID, API Key, and WhatsApp number to auto-deploy and get your pairing code.',
+        bannerTxt: '🆕 First time here? Learn how to get your Server ID & API Key:',
+        bannerBtn: '📖 View Full Guide',
+        lblServer: 'KataBump Server ID (e.g. a1b2c3d4)',
+        lblApi: 'KataBump API Key (ptlc_...)',
+        lblPhone: 'WhatsApp Number (with Country Code)',
+        cfgHead: '⚙️ Custom Bot Settings (Optional)',
+        cfgPrefix: 'Command Prefix',
+        cfgName: 'Bot Display Name',
+        cfgRead: 'Auto-Read Status',
+        cfgWelcome: 'Custom Welcome / Status Note',
+        deployBtn: '🚀 Deploy & Get Pairing Code',
+        btnRestart: '🔄 Restart Bot',
+        btnStop: '⏹️ Stop Bot',
+        codeLabel: 'Enter this code in WhatsApp -> Linked Devices -> Link with Phone Number:',
+        gMainTitle: '📖 Complete Start-to-End Setup Guide',
+        gMainSub: 'Click the official KataBump links below to set up your server and connect your bot in 5 simple steps.',
+        s1Title: 'Create a Free Account & Server on KataBump',
+        s1Desc: 'Click Open KataBump Dashboard below to create your free account and deploy a free Node.js server. Once created, click Open KataBump Panel to manage it.',
+        s2Title: 'How to Find Your Server ID?',
+        s2Desc: 'Inside KataBump Panel, select your server and open the Settings tab. Look for the Debug Information / Server Details box — click the Server ID to copy it.',
+        s3Title: 'How to Generate KataBump API Key (ptlc_...)?',
+        s3Desc: 'Click Direct API Credentials below (or open top-right Profile Icon -> API Credentials in Panel). Enter any description (like vipbot), click Create, and immediately copy the key starting with ptlc_.',
+        s4Title: 'Enter Details & Deploy on This Website',
+        s4Desc: 'Go to the Deploy Bot tab here, paste your Server ID, API Key, and WhatsApp Number with country code (without +, e.g. 918595142791), then click Deploy and wait 30-50 seconds.',
+        s5Title: 'Link Your WhatsApp (Final Step)',
+        s5Desc: 'Copy the 8-digit Pairing Code shown on screen. Open WhatsApp -> Linked Devices -> Link a Device -> Link with phone number instead, and paste the code. Your bot will go live in 5 seconds!',
+        gReadyBtn: '✅ Got It — Deploy Now',
+        zipLink: '📦 Download Locked Bot ZIP Manually',
+        monTitle: '📊 Live KataBump Server Monitor',
+        monSub: 'Check your live bot server state, RAM, and CPU usage.',
+        stState: 'Server Status',
+        stRam: 'RAM Used',
+        stCpu: 'CPU Load',
+        stDisk: 'Disk Used',
+        accTitle: '👤 Your VIP Profile',
+        supTitle: '🎧 VIP Customer Support',
+        supSub: 'Facing an error or need a custom feature? Connect directly with Himanshu.',
+        ticketTitle: '🎫 Raise Support Ticket (Direct WhatsApp)',
+        lblIssue: 'Select Issue Type',
+        lblMsg: 'Describe Your Problem',
+        btnTicket: '📩 Send Ticket on WhatsApp',
+        faqTitle: '❓ Frequently Asked Questions (FAQ)'
+      },
+      hi: {
+        btn: '🌐 हिन्दी',
+        tabSignup: '✨ नया अकाउंट',
+        tabSignin: '🔐 लॉगिन',
+        regTitle: '✨ नया VIP अकाउंट बनाएं',
+        regSub: 'बॉट चालू करने से पहले अपना फ्री अकाउंट रजिस्टर करना ज़रूरी है।',
+        lblName: 'आपका पूरा नाम',
+        lblEmail: 'ईमेल या WhatsApp नंबर',
+        lblPass: 'पासवर्ड (कम से कम 4 अक्षर)',
+        lblConfirmPass: 'पासवर्ड दोबारा डालें',
+        btnRegister: '✅ अकाउंट बनाएं',
+        forgotLink: '🔑 पासवर्ड भूल गए?',
+        backLogin: '← वापस लॉगिन पर जाएं',
+        forgotWaHelp: '💬 ईमेल/नंबर भी भूल गए? WhatsApp सपोर्ट से मदद लें',
+        tabDeploy: '🚀 बॉट डिप्लॉय',
+        tabGuide: '📖 पूरा गाइड',
+        tabMonitor: '📊 सर्वर स्टेटस',
+        tabSupport: '🎧 कस्टमर सपोर्ट',
+        title: '1-क्लिक KataBump बॉट डिप्लॉयर',
+        subtitle: 'अपनी KataBump ID, API Key और WhatsApp नंबर डालें — बॉट अपने आप चालू होकर पेयरिंग कोड देगा।',
+        bannerTxt: '🆕 पहली बार उपयोग कर रहे हैं? Server ID और API Key निकालना सीखें:',
+        bannerBtn: '📖 शुरू से अंत तक गाइड देखें',
+        lblServer: 'KataBump सर्वर ID (जैसे a1b2c3d4)',
+        lblApi: 'KataBump API Key (ptlc_...)',
+        lblPhone: 'WhatsApp नंबर (कंट्री कोड सहित)',
+        cfgHead: '⚙️ कस्टम बॉट सेटिंग्स (वैकल्पिक)',
+        cfgPrefix: 'कमांड प्रीफिक्स',
+        cfgName: 'बॉट का नाम',
+        cfgRead: 'ऑटो-रीड स्टेटस',
+        cfgWelcome: 'कस्टम वेलकम / स्टेटस नोट',
+        deployBtn: '🚀 बॉट चालू करें और कोड पाएं',
+        btnRestart: '🔄 रीस्टार्ट बॉट',
+        btnStop: '⏹️ बॉट बंद करें',
+        codeLabel: 'WhatsApp -> Linked Devices -> Link with Phone Number में यह कोड डालें:',
+        gMainTitle: '📖 शुरू से अंत तक पूरा सेटअप गाइड',
+        gMainSub: 'नीचे दिए असली KataBump लिंक पर क्लिक करके सिर्फ 5 चरणों में अपना बॉट चालू करें।',
+        s1Title: 'KataBump पर फ्री अकाउंट और सर्वर बनाएं',
+        s1Desc: 'सबसे पहले नीचे दिए Open KataBump Dashboard बटन पर क्लिक करके अपना फ्री अकाउंट बनाएं और एक फ्री Node.js सर्वर क्रिएट करें। सर्वर बनने के बाद Open KataBump Panel पर क्लिक करके खोलें।',
+        s2Title: 'Server ID कैसे निकालें?',
+        s2Desc: 'KataBump पैनल में अपने सर्वर पर क्लिक करें, फिर ऊपर या साइड मेन्यू में Settings टैब खोलें। वहां Debug Information / Server Details बॉक्स में Server ID लिखी होगी — उस पर क्लिक करके कॉपी कर लें।',
+        s3Title: 'KataBump API Key (ptlc_...) कैसे निकालें?',
+        s3Desc: 'नीचे दिए Direct API Credentials बटन पर क्लिक करें (या पैनल में ऊपर दाईं ओर Profile Icon -> API Credentials खोलें)। Description में कोई नाम लिखकर Create दबाएं और ptlc_ से शुरू होने वाली Key तुरंत कॉपी कर लें।',
+        s4Title: 'वेबसाइट पर जानकारी डालकर बॉट चालू करें',
+        s4Desc: 'अब इस वेबसाइट के Deploy Bot टैब में आएं। पहले बॉक्स में Server ID, दूसरे में API Key और तीसरे में अपना WhatsApp नंबर कंट्री कोड सहित (बिना + लगाए, जैसे 918595142791) डालें और Deploy दबाकर 30-50 सेकंड प्रतीक्षा करें।',
+        s5Title: 'WhatsApp लिंक करें (अंतिम चरण)',
+        s5Desc: 'स्क्रीन पर 8-अंकों का पेयरिंग कोड आते ही Copy Code दबाएं। अपने फोन में WhatsApp खोलें -> Linked Devices -> Link a Device -> Link with phone number instead पर क्लिक करके कोड पेस्ट करें। 5 सेकंड में बॉट चालू हो जाएगा!',
+        gReadyBtn: '✅ समझ गया — अब बॉट डिप्लॉय करें',
+        zipLink: '📦 लॉक की हुई बॉट ZIP डाउनलोड करें',
+        monTitle: '📊 लाइव KataBump सर्वर मॉनिटर',
+        monSub: 'अपने बॉट सर्वर की लाइव स्थिति, RAM और CPU उपयोग देखें।',
+        stState: 'सर्वर स्थिति',
+        stRam: 'RAM उपयोग',
+        stCpu: 'CPU लोड',
+        stDisk: 'डिस्क उपयोग',
+        accTitle: '👤 आपकी VIP प्रोफ़ाइल',
+        supTitle: '🎧 VIP कस्टमर सपोर्ट',
+        supSub: 'कोई एरर आ रहा है या मदद चाहिए? सीधे हिमांशु से जुड़ें।',
+        ticketTitle: '🎫 सपोर्ट टिकट भेजें (Direct WhatsApp)',
+        lblIssue: 'समस्या चुनें',
+        lblMsg: 'अपनी समस्या विस्तार से लिखें',
+        btnTicket: '📩 WhatsApp पर टिकट भेजें',
+        faqTitle: '❓ अक्सर पूछे जाने वाले सवाल (FAQ)'
+      }
+    };
+    const langOrder = ['hinglish', 'en', 'hi'];
+    let langIdx = 0;
+    const langBtn = document.getElementById('langBtn');
+    langBtn.onclick = () => {
+      langIdx = (langIdx + 1) % langOrder.length;
+      const dict = i18nData[langOrder[langIdx]];
+      langBtn.textContent = dict.btn;
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (dict[key]) el.textContent = dict[key];
+      });
+    };
+
+    let currentAuthMode = 'register';
+
+    function setAuthMode(mode) {
+      currentAuthMode = mode;
+      const tabsBar = document.getElementById('authTabsBar');
+      const nameGroup = document.getElementById('nameGroup');
+      const confirmGroup = document.getElementById('confirmGroup');
+      const forgotLinkBtn = document.getElementById('forgotLinkBtn');
+      const forgotFooter = document.getElementById('forgotFooter');
+      const title = document.getElementById('authTitle');
+      const sub = document.getElementById('authSub');
+      const submitBtn = document.getElementById('authSubmitBtn');
+      const lblPass = document.getElementById('lblPassField');
+
+      document.getElementById('authStatus').textContent = '';
+
+      if (mode === 'register') {
+        tabsBar.classList.remove('hidden');
+        document.getElementById('tabRegBtn').classList.add('active');
+        document.getElementById('tabLogBtn').classList.remove('active');
+        nameGroup.classList.remove('hidden');
+        confirmGroup.classList.remove('hidden');
+        forgotLinkBtn.classList.add('hidden');
+        forgotFooter.classList.add('hidden');
+        lblPass.textContent = 'Password (kam se kam 4 digit)';
+        title.textContent = '✨ Naya VIP Account Banayein';
+        sub.textContent = 'Bot deploy karne ke liye pehle apna free account register karein.';
+        submitBtn.textContent = '✅ Account Banayein';
+      } else if (mode === 'login') {
+        tabsBar.classList.remove('hidden');
+        document.getElementById('tabRegBtn').classList.remove('active');
+        document.getElementById('tabLogBtn').classList.add('active');
+        nameGroup.classList.add('hidden');
+        confirmGroup.classList.add('hidden');
+        forgotLinkBtn.classList.remove('hidden');
+        forgotFooter.classList.add('hidden');
+        lblPass.textContent = 'Password';
+        title.textContent = '🔐 VIP Member Login';
+        sub.textContent = 'Apne registered Email/Number aur Password se login karein.';
+        submitBtn.textContent = '🚀 Login Karein';
+      } else if (mode === 'forgot') {
+        tabsBar.classList.add('hidden');
+        nameGroup.classList.add('hidden');
+        confirmGroup.classList.remove('hidden');
+        forgotLinkBtn.classList.add('hidden');
+        forgotFooter.classList.remove('hidden');
+        lblPass.textContent = 'Naya Password (New Password)';
+        document.getElementById('authPass').value = '';
+        document.getElementById('authConfirmPass').value = '';
+        title.textContent = '🔑 Reset Forgotten Password';
+        sub.textContent = 'Apna registered Email ya WhatsApp Number aur Naya Password dalein.';
+        submitBtn.textContent = '🔄 Naya Password Save Karein';
+      }
+    }
+
+    async function handleAuth() {
+      const name = document.getElementById('authName').value.trim();
+      const user = document.getElementById('authUser').value.trim().toLowerCase();
+      const pass = document.getElementById('authPass').value.trim();
+      const confirmPass = document.getElementById('authConfirmPass').value.trim();
+      const status = document.getElementById('authStatus');
+      const btn = document.getElementById('authSubmitBtn');
+
+      if (!user || pass.length < 4) {
+        status.textContent = '❌ Valid Email/Number aur kam se kam 4 digit ka Password dalein.';
+        return;
+      }
+
+      btn.disabled = true;
+      status.textContent = '⏳ Please wait...';
+
+      try {
+        if (currentAuthMode === 'register') {
+          if (!name) throw new Error('Apna poora naam zaroor likhein.');
+          if (pass !== confirmPass) throw new Error('Dono password match nahi kar rahe! Dobara check karein.');
+
+          const res = await fetch('/api/register', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name, user, pass })
+          });
+          const data = await res.json();
+          if (!data.ok) throw new Error(data.error);
+
+          status.textContent = '✅ Account ban gaya! Ab login karke aage badhein.';
+          setTimeout(() => {
+            setAuthMode('login');
+            document.getElementById('authUser').value = user;
+            document.getElementById('authPass').value = '';
+          }, 900);
+
+        } else if (currentAuthMode === 'forgot') {
+          if (pass !== confirmPass) throw new Error('Dono naye password match nahi kar rahe!');
+
+          const res = await fetch('/api/reset-password', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ user, newPass: pass })
+          });
+          const data = await res.json();
+          if (!data.ok) throw new Error(data.error);
+
+          status.textContent = '✅ Password badal gaya! Ab naye password se login karein.';
+          setTimeout(() => {
+            setAuthMode('login');
+            document.getElementById('authUser').value = user;
+            document.getElementById('authPass').value = '';
+          }, 1100);
+
+        } else {
+          const res = await fetch('/api/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ user, pass })
+          });
+          const data = await res.json();
+          if (!data.ok) throw new Error(data.error);
+          loginSuccess(data.profile);
+        }
+      } catch (err) {
+        status.textContent = '❌ ' + err.message;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function getSavedServerList(accountUser) {
+      return JSON.parse(localStorage.getItem('vip_servers_list_' + accountUser) || '[]');
+    }
+
+    function renderSavedServersDropdown(accountUser, selectedServerId = '') {
+      const sel = document.getElementById('savedServersSelect');
+      const list = getSavedServerList(accountUser);
+      sel.innerHTML = '<option value="">💾 Saved Servers (Quick Switch)</option>' +
+        list.map(item => `<option value="${item.serverId}" ${item.serverId === selectedServerId ? 'selected' : ''}>${item.serverId} (${item.phoneNumber || 'No Phone'})</option>`).join('');
+    }
+
+    function saveCurrentServerPreset() {
+      const current = JSON.parse(localStorage.getItem('vip_current_user') || 'null');
+      if (!current) return;
+      const serverId = document.getElementById('serverId').value.trim();
+      const apiKey = document.getElementById('apiKey').value.trim();
+      const phoneNumber = document.getElementById('phoneNumber').value.trim();
+      if (!serverId || !apiKey) {
+        alert('Pehle Server ID aur API Key dalein!');
+        return;
+      }
+      const list = getSavedServerList(current.user).filter(s => s.serverId !== serverId);
+      list.unshift({ serverId, apiKey, phoneNumber });
+      localStorage.setItem('vip_servers_list_' + current.user, JSON.stringify(list));
+      renderSavedServersDropdown(current.user, serverId);
+      document.getElementById('statusText').textContent = `✅ Server ${serverId} saved!`;
+    }
+
+    function loadSelectedServer() {
+      const current = JSON.parse(localStorage.getItem('vip_current_user') || 'null');
+      if (!current) return;
+      const sid = document.getElementById('savedServersSelect').value;
+      if (!sid) return;
+      const found = getSavedServerList(current.user).find(s => s.serverId === sid);
+      if (found) {
+        document.getElementById('serverId').value = found.serverId;
+        document.getElementById('apiKey').value = found.apiKey;
+        if (found.phoneNumber) document.getElementById('phoneNumber').value = found.phoneNumber;
+        document.getElementById('statusText').textContent = `🔄 Switched to Server: ${found.serverId}`;
+      }
+    }
+
+    function removeSelectedServerPreset() {
+      const current = JSON.parse(localStorage.getItem('vip_current_user') || 'null');
+      if (!current) return;
+      const sid = document.getElementById('savedServersSelect').value;
+      if (!sid) return;
+      const filtered = getSavedServerList(current.user).filter(s => s.serverId !== sid);
+      localStorage.setItem('vip_servers_list_' + current.user, JSON.stringify(filtered));
+      renderSavedServersDropdown(current.user, '');
+      document.getElementById('statusText').textContent = `🗑️ Removed ${sid} from saved list.`;
+    }
+
+    function loginSuccess(userObj) {
+      verifiedAdminKey = '';
+      localStorage.setItem('vip_current_user', JSON.stringify(userObj));
+
+      document.getElementById('authSection').classList.add('hidden');
+      document.getElementById('dashboardSection').classList.remove('hidden');
+      document.getElementById('logoutBtn').classList.remove('hidden');
+
+      const badge = document.getElementById('navUserBadge');
+      badge.textContent = '👤 ' + userObj.name;
+      badge.classList.remove('hidden');
+
+      document.getElementById('profName').textContent = userObj.name;
+      document.getElementById('profUser').textContent = userObj.user;
+
+      const saved = JSON.parse(localStorage.getItem('vip_kata_' + userObj.user) || '{}');
+      if (saved.serverId) document.getElementById('serverId').value = saved.serverId;
+      if (saved.apiKey) document.getElementById('apiKey').value = saved.apiKey;
+      if (saved.phoneNumber) document.getElementById('phoneNumber').value = saved.phoneNumber;
+      if (saved.botPrefix) document.getElementById('botPrefix').value = saved.botPrefix;
+      if (saved.botName) document.getElementById('botName').value = saved.botName;
+      if (saved.welcomeNote) document.getElementById('welcomeNote').value = saved.welcomeNote;
+
+      renderSavedServersDropdown(userObj.user, saved.serverId || '');
+    }
+
+    function logoutUser() {
+      verifiedAdminKey = '';
+      localStorage.removeItem('vip_current_user');
+      location.reload();
+    }
+
+    async function loadMeta() {
+      try {
+        const res = await fetch('/api/meta');
+        const data = await res.json();
+        if (data.ok && data.announcement) {
+          document.getElementById('announceBar').textContent = data.announcement;
+          document.getElementById('admAnnounceInput').value = data.announcement;
+        }
+        if (data.cloudSync) {
+          document.getElementById('admDbMode').textContent = '☁️ CLOUD';
+        }
+      } catch (_) {}
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadMeta();
+      const savedThemeId = localStorage.getItem('vip_selected_theme');
+      if (savedThemeId) {
+        const foundIdx = themes.findIndex(t => t.id === savedThemeId);
+        if (foundIdx !== -1) applyTheme(foundIdx);
+      }
+
+      const current = JSON.parse(localStorage.getItem('vip_current_user') || 'null');
+      if (current) loginSuccess(current);
+
+      document.getElementById('adminKeyInput')?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          unlockAdminPanel();
+        }
+      });
+    });
+
+    function switchTab(tabName, btnEl) {
+      ['deploy', 'guide', 'monitor', 'support', 'admin'].forEach(t => {
+        document.getElementById('tab-' + t).classList.add('hidden');
+      });
+      document.getElementById('tab-' + tabName).classList.remove('hidden');
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btnEl.classList.add('active');
+
+      if (tabName === 'monitor') checkServerStatus();
+      if (tabName === 'admin') {
+        if (verifiedAdminKey) loadAdminPanel();
+        else {
+          showAdminLockView();
+          setTimeout(() => document.getElementById('adminKeyInput')?.focus(), 50);
+        }
+      }
+    }
+
+    function showAdminLockView() {
+      document.getElementById('adminLockCard').classList.remove('hidden');
+      document.getElementById('adminUnlockedPanel').classList.add('hidden');
+      document.getElementById('adminLockStatus').textContent = '';
+    }
+
+    function lockAdminPanel() {
+      verifiedAdminKey = '';
+      document.getElementById('adminKeyInput').value = '';
+      document.getElementById('navUserBadge').textContent = '👤 ' + (JSON.parse(localStorage.getItem('vip_current_user') || '{}').name || 'User');
+      showAdminLockView();
+    }
+
+    async function unlockAdminPanel() {
+      const keyInput = document.getElementById('adminKeyInput').value.trim();
+      const statusEl = document.getElementById('adminLockStatus');
+      const btn = document.getElementById('adminUnlockBtn');
+
+      if (!keyInput) {
+        statusEl.textContent = '❌ Admin Key dalein.';
+        return;
+      }
+
+      btn.disabled = true;
+      statusEl.textContent = '⏳ Key verify ho rahi hai...';
+
+      try {
+        const res = await fetch('/api/admin/unlock', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ adminKey: keyInput })
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error);
+
+        verifiedAdminKey = keyInput;
+        document.getElementById('adminLockCard').classList.add('hidden');
+        document.getElementById('adminUnlockedPanel').classList.remove('hidden');
+        document.getElementById('navUserBadge').textContent = '👑 OWNER UNLOCKED';
+        await loadAdminPanel();
+      } catch (err) {
+        statusEl.textContent = '❌ ' + err.message;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function openGuideTab() {
+      switchTab('guide', document.getElementById('navTabGuide'));
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function goBackToDeploy() {
+      switchTab('deploy', document.getElementById('navTabDeploy'));
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    async function checkServerStatus() {
+      const serverId = document.getElementById('serverId').value.trim();
+      const apiKey = document.getElementById('apiKey').value.trim();
+      const mStatus = document.getElementById('monitorStatus');
+
+      if (!serverId || !apiKey) {
+        mStatus.textContent = '⚠️ Pehle Deploy Bot tab mein apni Server ID aur API Key dalein.';
+        return;
+      }
+
+      mStatus.textContent = '⏳ KataBump server status fetch ho raha hai...';
+      try {
+        const res = await fetch('/api/status', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ serverId, apiKey })
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error);
+
+        const stateEl = document.getElementById('valState');
+        stateEl.textContent = data.state === 'running' ? '🟢 ONLINE' : '🔴 ' + data.state.toUpperCase();
+        stateEl.style.color = data.state === 'running' ? 'var(--success)' : 'var(--danger)';
+        document.getElementById('valRam').textContent = data.memoryMB + ' MB';
+        document.getElementById('valCpu').textContent = data.cpu + ' %';
+        document.getElementById('valDisk').textContent = data.diskMB + ' MB';
+        mStatus.textContent = '✅ Live status updated!';
+      } catch (err) {
+        mStatus.textContent = '❌ ' + err.message;
+      }
+    }
+
+    document.getElementById('deployBtn').onclick = async () => {
+      const serverId = document.getElementById('serverId').value.trim();
+      const apiKey = document.getElementById('apiKey').value.trim();
+      const phoneNumber = document.getElementById('phoneNumber').value.trim();
+      const botPrefix = document.getElementById('botPrefix').value;
+      const botName = document.getElementById('botName').value.trim();
+      const autoRead = document.getElementById('autoRead').value === 'true';
+      const welcomeNote = document.getElementById('welcomeNote').value.trim();
+
+      const status = document.getElementById('statusText');
+      const btn = document.getElementById('deployBtn');
+      const termBox = document.getElementById('terminalBox');
+      const termLogs = document.getElementById('terminalLogs');
+      const termBadge = document.getElementById('termBadge');
+
+      const current = JSON.parse(localStorage.getItem('vip_current_user') || 'null');
+      if (current) {
+        localStorage.setItem('vip_kata_' + current.user, JSON.stringify({
+          serverId, apiKey, phoneNumber, botPrefix, botName, welcomeNote
+        }));
+      }
+
+      btn.disabled = true;
+      status.textContent = '⏳ Live deployment shuru ho gayi hai...';
+      document.getElementById('codeBox').style.display = 'none';
+      termBox.style.display = 'block';
+      termLogs.textContent = '';
+      termBadge.textContent = '● STREAMING';
+      termBadge.style.color = '#34d399';
+
+      try {
+        const res = await fetch('/api/deploy-stream', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            serverId,
+            apiKey,
+            phoneNumber,
+            botPrefix,
+            botName,
+            autoRead,
+            welcomeNote,
+            accountUser: current ? current.user : ''
+          })
+        });
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const parts = buffer.split('\n\n');
+          buffer = parts.pop();
+
+          for (const part of parts) {
+            if (!part.startsWith('data: ')) continue;
+            const evt = JSON.parse(part.slice(6));
+            if (evt.type === 'log') {
+              termLogs.textContent += evt.line + '\n';
+              termLogs.scrollTop = termLogs.scrollHeight;
+            } else if (evt.type === 'done') {
+              termBadge.textContent = '✔ COMPLETED';
+              status.textContent = '✅ Pairing Code Ready!';
+              document.getElementById('pairingCode').textContent = evt.pairingCode;
+              document.getElementById('codeBox').style.display = 'block';
+            } else if (evt.type === 'error') {
+              termBadge.textContent = '✖ ERROR';
+              termBadge.style.color = '#ef4444';
+              status.textContent = '❌ ' + evt.message;
+            }
+          }
+        }
+      } catch (err) {
+        termBadge.textContent = '✖ ERROR';
+        termBadge.style.color = '#ef4444';
+        status.textContent = '❌ ' + err.message;
+      } finally {
+        btn.disabled = false;
+      }
+    };
+
+    async function powerAction(signal) {
+      const serverId = document.getElementById('serverId').value;
+      const apiKey = document.getElementById('apiKey').value;
+      const status = document.getElementById('statusText');
+      const mStatus = document.getElementById('monitorStatus');
+      status.textContent = mStatus.textContent = `⏳ Sending ${signal} signal...`;
+      try {
+        const res = await fetch('/api/power', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ serverId, apiKey, signal })
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error);
+        status.textContent = mStatus.textContent = `✅ Server ${signal} command bhej di gayi!`;
+      } catch (err) {
+        status.textContent = mStatus.textContent = '❌ ' + err.message;
+      }
+    }
+
+    function copyCode() {
+      const code = document.getElementById('pairingCode').textContent;
+      navigator.clipboard.writeText(code);
+      document.getElementById('copyBtn').textContent = '✅ Copied!';
+    }
+
+    async function loadAdminPanel() {
+      if (!verifiedAdminKey) {
+        showAdminLockView();
+        return;
+      }
+
+      const listEl = document.getElementById('admUsersList');
+      listEl.innerHTML = '⏳ Loading users...';
+
+      try {
+        const res = await fetch('/api/admin/data', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ adminKey: verifiedAdminKey })
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error);
+
+        document.getElementById('admTotalUsers').textContent = data.users.length;
+        const totalDep = data.users.reduce((sum, u) => sum + (u.deployments || 0), 0);
+        document.getElementById('admTotalDeploys').textContent = totalDep;
+
+        listEl.innerHTML = data.users.map(u => `
+          <div class="user-row">
+            <div>
+              <b>${u.name}</b> <span style="color:var(--muted); font-size:0.84rem;">(${u.user})</span>
+              <div style="font-size:0.8rem; color:var(--muted);">Deploys: ${u.deployments} • Status: ${u.blocked ? '🔴 Blocked' : '🟢 Active'}</div>
+            </div>
+            ${u.user !== OWNER_ID ? `
+              <div class="user-actions">
+                <button class="pill-btn" onclick="adminResetPass('${u.user}')">🔑 Reset Pass</button>
+                <button class="pill-btn" onclick="toggleBlockUser('${u.user}')">
+                  ${u.blocked ? '✅ Unblock' : '🚫 Block'}
+                </button>
+                <button class="pill-btn" onclick="adminDeleteUser('${u.user}')">🗑️ Delete</button>
+              </div>
+            ` : '<span class="badge">OWNER</span>'}
+          </div>
+        `).join('');
+      } catch (err) {
+        listEl.innerHTML = '❌ ' + err.message;
+      }
+    }
+
+    async function adminResetPass(targetUser) {
+      if (!verifiedAdminKey) return;
+      const newPass = prompt(`${targetUser} ke liye naya password dalein (min 4 chars):`);
+      if (!newPass) return;
+      const res = await fetch('/api/admin/reset-user-pass', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ adminKey: verifiedAdminKey, targetUser, newPass })
+      });
+      const data = await res.json();
+      document.getElementById('admStatus').textContent = data.ok ? `✅ ${targetUser} ka password reset ho gaya!` : `❌ ${data.error}`;
+    }
+
+    async function adminDeleteUser(targetUser) {
+      if (!verifiedAdminKey) return;
+      if (!confirm(`Kya aap ${targetUser} ka account permanent delete karna chahte hain?`)) return;
+      const res = await fetch('/api/admin/delete-user', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ adminKey: verifiedAdminKey, targetUser })
+      });
+      const data = await res.json();
+      document.getElementById('admStatus').textContent = data.ok ? `🗑️ ${targetUser} account delete ho gaya!` : `❌ ${data.error}`;
+      loadAdminPanel();
+    }
+
+    async function toggleBlockUser(targetUser) {
+      if (!verifiedAdminKey) return;
+      await fetch('/api/admin/toggle-block', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ adminKey: verifiedAdminKey, targetUser })
+      });
+      loadAdminPanel();
+    }
+
+    async function updateAnnouncement() {
+      if (!verifiedAdminKey) return;
+      const text = document.getElementById('admAnnounceInput').value;
+      const st = document.getElementById('admStatus');
+      st.textContent = '⏳ Updating...';
+      try {
+        const res = await fetch('/api/admin/announcement', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ adminKey: verifiedAdminKey, text })
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error);
+        document.getElementById('announceBar').textContent = text;
+        st.textContent = '✅ Announcement banner update ho gaya!';
+      } catch (err) {
+        st.textContent = '❌ ' + err.message;
+      }
+    }
+
+    function sendSupportTicket() {
+      const current = JSON.parse(localStorage.getItem('vip_current_user') || '{"name":"User"}');
+      const serverId = document.getElementById('serverId').value.trim() || 'Not Provided';
+      const type = document.getElementById('issueType').value;
+      const msg = document.getElementById('issueMsg').value.trim();
+
+      if (!msg) {
+        alert('Pehle apni problem likhein!');
+        return;
+      }
+
+      const text = `👑 *HIMANSHU VIP BOT — SUPPORT TICKET*\n\n` +
+                   `👤 *User:* ${current.name}\n` +
+                   `🖥️ *Server ID:* ${serverId}\n` +
+                   `📌 *Issue:* ${type}\n` +
+                   `💬 *Message:* ${msg}`;
+
+      window.open(`https://wa.me/918595142791?text=${encodeURIComponent(text)}`, '_blank');
+    }
+  </script>
+</body>
+</html>
