@@ -91,6 +91,34 @@ async function kataFetch(endpoint, apiKey, options = {}) {
     return res.status === 204 ? null : res.json();
 }
 
+async function kataWriteFile(serverId, filePath, content, apiKey) {
+    const encodedFile = encodeURIComponent(filePath);
+    const routes = [
+        `/servers/${serverId}/files/write?file=${encodedFile}`,
+        `/servers/${serverId}/files/write-file?file=${encodedFile}`
+    ];
+
+    let lastError = null;
+    for (const route of routes) {
+        try {
+            return await kataFetch(route, apiKey, {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain' },
+                body: content
+            });
+        } catch (err) {
+            lastError = err;
+            if (!String(err.message).includes('[405]') && !String(err.message).includes('[404]')) {
+                throw err;
+            }
+        }
+    }
+
+    throw new Error(
+        `File upload blocked or unsupported on ${PANEL_URL} (${lastError ? lastError.message : '405 Method Not Allowed'})`
+    );
+}
+
 // --- PUBLIC CONFIG & ANNOUNCEMENT ---
 app.get('/api/meta', (req, res) => {
     res.json({
@@ -323,17 +351,8 @@ start().catch(e => { console.error(e); process.exit(1); });
 
         sendEvent('log', { line: '📤 Uploading bootstrap.js & custom bot config...' });
 
-        await kataFetch(`/servers/${sid}/files/write?file=%2Fpackage.json`, key, {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain' },
-            body: bootPkg
-        });
-
-        await kataFetch(`/servers/${sid}/files/write?file=%2Fbootstrap.js`, key, {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain' },
-            body: bootstrapCode
-        });
+        await kataWriteFile(sid, '/package.json', bootPkg, key);
+        await kataWriteFile(sid, '/bootstrap.js', bootstrapCode, key);
 
         sendEvent('log', { line: '📡 Attaching to KataBump Live Console WebSocket...' });
         const wsInfo = await kataFetch(`/servers/${sid}/websocket`, key);
