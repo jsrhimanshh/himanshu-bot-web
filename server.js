@@ -7,7 +7,7 @@ const app = express();
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
-const PANEL_URL = 'https://panel.katabump.com';
+const PANEL_URL = (process.env.PANEL_URL || 'https://panel.katabump.com').replace(/\/+$/, '');
 const GITHUB_TARBALL = 'https://api.github.com/repos/jsrhimanshh/himanshu-bot-release/tarball';
 const DB_FILE = path.join(__dirname, 'users.json');
 
@@ -71,17 +71,22 @@ function isValidAdminKey(key) {
 }
 
 async function kataFetch(endpoint, apiKey, options = {}) {
-    const res = await fetch(`${PANEL_URL}/api/client${endpoint}`, {
+    const cleanKey = String(apiKey || '').trim();
+    const url = `${PANEL_URL}/api/client${endpoint}`;
+    const mergedHeaders = {
+        'Authorization': `Bearer ${cleanKey}`,
+        'Accept': 'application/json',
+        ...(options.headers || {})
+    };
+
+    const res = await fetch(url, {
         ...options,
-        headers: {
-            'Authorization': `Bearer ${apiKey.trim()}`,
-            'Accept': 'application/json',
-            ...(options.headers || {})
-        }
+        headers: mergedHeaders
     });
+
     if (!res.ok) {
-        const txt = await res.text();
-        throw new Error(`KataBump API Error (${res.status}): ${txt.slice(0, 120)}`);
+        const txt = await res.text().catch(() => '');
+        throw new Error(`KataBump [${res.status}] (${endpoint}): ${txt.slice(0, 160) || res.statusText}`);
     }
     return res.status === 204 ? null : res.json();
 }
@@ -263,7 +268,9 @@ app.post('/api/deploy-stream', async (req, res) => {
     const cleanPhone = (phoneNumber || '').replace(/[^0-9]/g, '');
 
     if (!serverId || !apiKey || cleanPhone.length < 10) {
-        sendEvent('error', { message: 'Server ID, API Key aur valid WhatsApp number zaroori hai.' });
+        const msg = 'Server ID, API Key aur valid WhatsApp number zaroori hai.';
+        sendEvent('log', { line: `❌ ${msg}` });
+        sendEvent('error', { message: msg });
         return res.end();
     }
 
@@ -275,7 +282,7 @@ app.post('/api/deploy-stream', async (req, res) => {
     const safeWelcome = String(welcomeNote || '👑 HIMANSHU VIP BOT Online!').slice(0, 220);
 
     try {
-        sendEvent('log', { line: '🔌 Connecting to KataBump Server API...' });
+        sendEvent('log', { line: `🔌 Connecting to KataBump Server API (${PANEL_URL})...` });
 
         const botConfigObj = {
             prefix: safePrefix,
@@ -386,7 +393,9 @@ start().catch(e => { console.error(e); process.exit(1); });
 
         res.end();
     } catch (err) {
-        sendEvent('error', { message: err.message });
+        const reason = err && err.message ? err.message : 'Unknown deploy error';
+        sendEvent('log', { line: `❌ ${reason}` });
+        sendEvent('error', { message: reason });
         res.end();
     }
 });
