@@ -1,6 +1,7 @@
 const express = require('express');
 const path = require('path');
 const fs = require('fs');
+const { execSync, spawn } = require('child_process');
 const pino = require('pino');
 const {
     default: makeWASocket,
@@ -14,9 +15,13 @@ const app = express();
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
+const GITHUB_TARBALL = 'https://api.github.com/repos/jsrhimanshh/himanshu-bot-release/tarball';
 const DB_FILE = path.join(__dirname, 'users.json');
 const SESSIONS_DIR = path.join(__dirname, 'sessions');
+const RUNTIME_DIR = path.join(__dirname, 'bot_runtime');
+
 if (!fs.existsSync(SESSIONS_DIR)) fs.mkdirSync(SESSIONS_DIR, { recursive: true });
+if (!fs.existsSync(RUNTIME_DIR)) fs.mkdirSync(RUNTIME_DIR, { recursive: true });
 
 // Immutable Master Admin Key
 const OWNER_ID = '918595142791';
@@ -30,7 +35,7 @@ const RENDER_EXTERNAL_URL = (process.env.RENDER_EXTERNAL_URL || 'https://himansh
 let dbCache = {
     users: {},
     bots: {},
-    announcement: '🔥 HIMANSHU VIP BOT v5.0 Live! Direct 24/7 WhatsApp Pairing & Hosting Active!'
+    announcement: '🔥 HIMANSHU VIP BOT v5.0 Live! Direct 24/7 WhatsApp Pairing & Custom Commands Active!'
 };
 
 function loadLocalData() {
@@ -82,12 +87,119 @@ function isValidAdminKey(key) {
     return String(key || '').trim() === ADMIN_MASTER_KEY;
 }
 
-// Active WhatsApp Socket Instances in Memory
+// Download & extract user's own GitHub bot repo into RUNTIME_DIR
+async function prepareCustomBotFiles(config, onLog = () => {}) {
+    const targetDir = path.join(RUNTIME_DIR, config.phoneNumber);
+    fs.mkdirSync(targetDir, { recursive: true });
+
+    const entryFile = path.join(targetDir, 'index.js');
+    if (!fs.existsSync(entryFile)) {
+        onLog(`⬇️ Downloading your bot files from GitHub (${GITHUB_TARBALL})...`);
+        const res = await fetch(GITHUB_TARBALL, {
+            headers: { 'User-Agent': 'HIMANSHH-VIP-BOT' }
+        });
+        if (!res.ok) {
+            throw new Error(`GitHub repo download failed [${res.status}]`);
+        }
+        const buf = Buffer.from(await res.arrayBuffer());
+        const tarPath = path.join(targetDir, 'bot.tar.gz');
+        fs.writeFileSync(tarPath, buf);
+        execSync(`tar -xzf "${tarPath}" --strip-components=1 -C "${targetDir}"`, { stdio: 'pipe' });
+        try { fs.unlinkSync(tarPath); } catch (_) {}
+
+        const pkgFile = path.join(targetDir, 'package.json');
+        if (fs.existsSync(pkgFile)) {
+            onLog('📦 Installing your bot dependencies...');
+            execSync('npm install --omit=dev --no-audit --no-fund', {
+                cwd: targetDir,
+                stdio: 'pipe'
+            });
+        }
+    }
+
+    fs.writeFileSync(path.join(targetDir, 'phone.txt'), config.phoneNumber, 'utf8');
+    fs.writeFileSync(
+        path.join(targetDir, 'bot-config.json'),
+        JSON.stringify(
+            {
+                prefix: config.prefix,
+                botName: config.botName,
+                ownerName: 'HIMANSHH',
+                attribution: 'provided by himanshu',
+                autoReadStatus: config.autoReadStatus,
+                welcomeNote: config.welcomeNote,
+                ownerNumber: config.phoneNumber
+            },
+            null,
+            2
+        ),
+        'utf8'
+    );
+
+    return targetDir;
+}
+
 const activeSockets = new Map();
+const customBotProcesses = new Map();
+
+function launchCustomBotProcess(config, runtimeDir, onLog = () => {}) {
+    const phone = config.phoneNumber;
+    const mainScript = path.join(runtimeDir, 'index.js');
+    if (!fs.existsSync(mainScript)) {
+        onLog('⚠️ index.js not found in downloaded repo.');
+        return;
+    }
+
+    if (customBotProcesses.has(phone)) {
+        try {
+            customBotProcesses.get(phone).kill();
+        } catch (_) {}
+        customBotProcesses.delete(phone);
+    }
+
+    onLog(`🚀 Starting your repo index.js for +${phone}...`);
+    const child = spawn(process.execPath, ['index.js'], {
+        cwd: runtimeDir,
+        env: {
+            ...process.env,
+            BOT_PHONE: phone,
+            BOT_PREFIX: config.prefix,
+            BOT_NAME: config.botName,
+            OWNER_NAME: 'HIMANSHH',
+            BOT_ATTRIBUTION: 'provided by himanshu'
+        },
+        stdio: ['ignore', 'pipe', 'pipe']
+    });
+
+    customBotProcesses.set(phone, child);
+
+    child.stdout?.on('data', (chunk) => {
+        const line = chunk.toString().trim();
+        if (line) onLog(`[BOT] ${line}`);
+    });
+
+    child.stderr?.on('data', (chunk) => {
+        const line = chunk.toString().trim();
+        if (line) onLog(`[BOT ERR] ${line}`);
+    });
+
+    child.on('exit', (code) => {
+        customBotProcesses.delete(phone);
+        if (code !== 0 && dbCache.bots[phone]) {
+            onLog(`🔄 Bot process exited (${code}); restarting in 5s...`);
+            setTimeout(() => {
+                if (dbCache.bots[phone]) {
+                    launchCustomBotProcess(config, runtimeDir, onLog);
+                }
+            }, 5000);
+        }
+    });
+}
 
 async function startWhatsAppBot(config, onLog = () => {}, onPairingCode = null) {
     const phone = config.phoneNumber;
     const sessionPath = path.join(SESSIONS_DIR, phone);
+    const runtimeDir = await prepareCustomBotFiles(config, onLog);
 
     if (activeSockets.has(phone)) {
         try {
@@ -146,16 +258,17 @@ async function startWhatsAppBot(config, onLog = () => {}, onPairingCode = null) 
             dbCache.bots[phone] = { ...config, connected: true, lastConnected: new Date().toISOString() };
             await saveDB();
 
-            try {
-                await sock.sendMessage(`${phone}@s.whatsapp.net`, {
-                    text: `${config.welcomeNote}\n\n✅ *${config.botName}* 24/7 Active!\n🔹 Prefix: *${config.prefix}*\n🔹 Type *${config.prefix}menu* to see commands.\n\n_Provided by HIMANSHH_`
-                });
-            } catch (_) {}
+            launchCustomBotProcess(config, runtimeDir, onLog);
         }
 
         if (connection === 'close') {
             const statusCode = lastDisconnect?.error?.output?.statusCode;
             const loggedOut = statusCode === DisconnectReason.loggedOut;
+
+            if (customBotProcesses.has(phone)) {
+                try { customBotProcesses.get(phone).kill(); } catch (_) {}
+                customBotProcesses.delete(phone);
+            }
 
             if (loggedOut) {
                 onLog(`🚪 Session logged out for ${phone}. Cleaning session...`);
@@ -172,65 +285,15 @@ async function startWhatsAppBot(config, onLog = () => {}, onPairingCode = null) 
         }
     });
 
-    // Built-in 24/7 Bot Message Handler
-    sock.ev.on('messages.upsert', async ({ messages, type }) => {
-        if (type !== 'notify') return;
-        for (const msg of messages) {
-            try {
-                if (!msg.message) continue;
-                const remoteJid = msg.key.remoteJid;
-
-                // Auto Read Status if enabled
-                if (remoteJid === 'status@broadcast' && config.autoReadStatus) {
-                    await sock.readMessages([msg.key]);
-                    continue;
-                }
-
-                const text =
-                    msg.message.conversation ||
-                    msg.message.extendedTextMessage?.text ||
-                    msg.message.imageMessage?.caption ||
-                    msg.message.videoMessage?.caption ||
-                    '';
-
-                const prefix = config.prefix || '!';
-                if (!text.startsWith(prefix)) continue;
-
-                const args = text.slice(prefix.length).trim().split(/\s+/);
-                const command = (args.shift() || '').toLowerCase();
-
-                if (command === 'ping' || command === 'alive') {
-                    const uptimeMin = Math.floor(process.uptime() / 60);
-                    await sock.sendMessage(remoteJid, {
-                        text: `⚡ *${config.botName}* is Online 24/7!\n⏱️ Uptime: ${uptimeMin} mins\n👑 Provided by HIMANSHH`
-                    }, { quoted: msg });
-                } else if (command === 'menu' || command === 'help') {
-                    await sock.sendMessage(remoteJid, {
-                        text: `╭━━━〔 *${config.botName}* 〕━━━╮\n┃ 🔹 *${prefix}alive* - Check 24/7 status\n┃ 🔹 *${prefix}ping* - Bot response speed\n┃ 🔹 *${prefix}owner* - Bot owner info\n┃ 🔹 *${prefix}info* - Current bot settings\n╰━━━━━━━━━━━━━━━━━━━━━━╯\n_Provided by HIMANSHH_`
-                    }, { quoted: msg });
-                } else if (command === 'owner') {
-                    await sock.sendMessage(remoteJid, {
-                        text: `👑 *Bot Owner:* +${phone}\n🚀 *Platform:* HIMANSHH VIP BOT 24/7\n_Provided by HIMANSHH_`
-                    }, { quoted: msg });
-                } else if (command === 'info') {
-                    await sock.sendMessage(remoteJid, {
-                        text: `⚙️ *Bot Name:* ${config.botName}\n🔹 *Prefix:* ${prefix}\n👁️ *Auto Status View:* ${config.autoReadStatus ? 'ON' : 'OFF'}\n_Provided by HIMANSHH_`
-                    }, { quoted: msg });
-                }
-            } catch (_) {}
-        }
-    });
-
     return sock;
 }
 
-// Auto-Restore All Saved Sessions on Server Boot (24/7 Persistence)
 async function restoreSavedBots() {
     const savedList = Object.values(dbCache.bots || {});
     for (const botCfg of savedList) {
         const sessionDir = path.join(SESSIONS_DIR, botCfg.phoneNumber);
         if (fs.existsSync(sessionDir)) {
-            console.log(`♻️ Restoring 24/7 bot session for ${botCfg.phoneNumber}...`);
+            console.log(`♻️ Restoring 24/7 custom bot session for ${botCfg.phoneNumber}...`);
             startWhatsAppBot(botCfg).catch(() => {});
         }
     }
@@ -406,7 +469,6 @@ app.post('/api/deploy-stream', async (req, res) => {
         }
         await saveDB();
 
-        // Reset old unlinked session if user is re-pairing
         const oldSessionDir = path.join(SESSIONS_DIR, cleanPhone);
         if (fs.existsSync(oldSessionDir)) {
             fs.rmSync(oldSessionDir, { recursive: true, force: true });
@@ -469,6 +531,10 @@ app.post('/api/power', async (req, res) => {
                 try { sock.end(undefined); } catch (_) {}
                 activeSockets.delete(cleanPhone);
             }
+            if (customBotProcesses.has(cleanPhone)) {
+                try { customBotProcesses.get(cleanPhone).kill(); } catch (_) {}
+                customBotProcesses.delete(cleanPhone);
+            }
         } else {
             await startWhatsAppBot(dbCache.bots[cleanPhone]);
         }
@@ -485,7 +551,6 @@ app.listen(PORT, async () => {
     console.log(`🌐 HIMANSHU VIP BOT v5.0 running on port ${PORT}`);
     await restoreSavedBots();
 
-    // 24/7 Keep-Alive Self-Ping (Every 10 minutes)
     setInterval(() => {
         fetch(`${RENDER_EXTERNAL_URL}/api/meta`).catch(() => {});
     }, 10 * 60 * 1000);
