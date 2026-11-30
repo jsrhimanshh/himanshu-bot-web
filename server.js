@@ -1,7 +1,9 @@
 const express = require('express');
 const path = require('path');
 const fs = require('fs');
-const { execSync, spawn } = require('child_process');
+const { exec, spawn } = require('child_process');
+const util = require('util');
+const execAsync = util.promisify(exec);
 const pino = require('pino');
 const {
     default: makeWASocket,
@@ -87,36 +89,11 @@ function isValidAdminKey(key) {
     return String(key || '').trim() === ADMIN_MASTER_KEY;
 }
 
-// Download & extract user's own GitHub bot repo into RUNTIME_DIR
-async function prepareCustomBotFiles(config, onLog = () => {}) {
-    const targetDir = path.join(RUNTIME_DIR, config.phoneNumber);
+const activeSockets = new Map();
+const customBotProcesses = new Map();
+
+function writeBotConfigFiles(targetDir, config) {
     fs.mkdirSync(targetDir, { recursive: true });
-
-    const entryFile = path.join(targetDir, 'index.js');
-    if (!fs.existsSync(entryFile)) {
-        onLog(`⬇️ Downloading your bot files from GitHub (${GITHUB_TARBALL})...`);
-        const res = await fetch(GITHUB_TARBALL, {
-            headers: { 'User-Agent': 'HIMANSHH-VIP-BOT' }
-        });
-        if (!res.ok) {
-            throw new Error(`GitHub repo download failed [${res.status}]`);
-        }
-        const buf = Buffer.from(await res.arrayBuffer());
-        const tarPath = path.join(targetDir, 'bot.tar.gz');
-        fs.writeFileSync(tarPath, buf);
-        execSync(`tar -xzf "${tarPath}" --strip-components=1 -C "${targetDir}"`, { stdio: 'pipe' });
-        try { fs.unlinkSync(tarPath); } catch (_) {}
-
-        const pkgFile = path.join(targetDir, 'package.json');
-        if (fs.existsSync(pkgFile)) {
-            onLog('📦 Installing your bot dependencies...');
-            execSync('npm install --omit=dev --no-audit --no-fund', {
-                cwd: targetDir,
-                stdio: 'pipe'
-            });
-        }
-    }
-
     fs.writeFileSync(path.join(targetDir, 'phone.txt'), config.phoneNumber, 'utf8');
     fs.writeFileSync(
         path.join(targetDir, 'bot-config.json'),
@@ -135,12 +112,66 @@ async function prepareCustomBotFiles(config, onLog = () => {}) {
         ),
         'utf8'
     );
+}
+
+// Non-blocking download & extract of user's GitHub bot repo
+async function prepareCustomBotFiles(config, onLog = () => {}) {
+    const targetDir = path.join(RUNTIME_DIR, config.phoneNumber);
+    writeBotConfigFiles(targetDir, config);
+
+    const entryFile = path.join(targetDir, 'index.js');
+    if (fs.existsSync(entryFile)) {
+        onLog(`✅ Using cached bot files in bot_runtime/${config.phoneNumber}`);
+        return targetDir;
+    }
+
+    onLog(`⬇️ Downloading your bot files from GitHub...`);
+    const controller = new AbortController();
+    const fetchTimer = setTimeout(() => controller.abort(), 15000);
+
+    let buf;
+    try {
+        const res = await fetch(GITHUB_TARBALL, {
+            headers: { 'User-Agent': 'HIMANSHH-VIP-BOT' },
+            signal: controller.signal
+        });
+        if (!res.ok) {
+            throw new Error(`GitHub repo download failed [${res.status}]`);
+        }
+        buf = Buffer.from(await res.arrayBuffer());
+    } finally {
+        clearTimeout(fetchTimer);
+    }
+
+    const tarPath = path.join(targetDir, 'bot.tar.gz');
+    fs.writeFileSync(tarPath, buf);
+
+    onLog('📂 Extracting bot repository...');
+    await execAsync(`tar -xzf "${tarPath}" --strip-components=1 -C "${targetDir}"`, {
+        timeout: 20000
+    });
+    try { fs.unlinkSync(tarPath); } catch (_) {}
+
+    writeBotConfigFiles(targetDir, config);
+
+    const pkgFile = path.join(targetDir, 'package.json');
+    const nodeModulesDir = path.join(targetDir, 'node_modules');
+    if (fs.existsSync(pkgFile) && !fs.existsSync(nodeModulesDir)) {
+        onLog('📦 Installing bot packages (in background so pairing does not hang)...');
+        exec('npm install --omit=dev --no-audit --no-fund', {
+            cwd: targetDir,
+            timeout: 120000
+        }, (err) => {
+            if (err) {
+                onLog(`⚠️ npm install warning: ${err.message.slice(0, 120)}`);
+            } else {
+                onLog('✅ Bot packages installed.');
+            }
+        });
+    }
 
     return targetDir;
 }
-
-const activeSockets = new Map();
-const customBotProcesses = new Map();
 
 function launchCustomBotProcess(config, runtimeDir, onLog = () => {}) {
     const phone = config.phoneNumber;
@@ -199,7 +230,14 @@ function launchCustomBotProcess(config, runtimeDir, onLog = () => {}) {
 async function startWhatsAppBot(config, onLog = () => {}, onPairingCode = null) {
     const phone = config.phoneNumber;
     const sessionPath = path.join(SESSIONS_DIR, phone);
-    const runtimeDir = await prepareCustomBotFiles(config, onLog);
+
+    let runtimeDir = path.join(RUNTIME_DIR, phone);
+    try {
+        runtimeDir = await prepareCustomBotFiles(config, onLog);
+    } catch (err) {
+        onLog(`⚠️ Repo sync notice: ${err.message} (continuing with pairing...)`);
+        writeBotConfigFiles(runtimeDir, config);
+    }
 
     if (activeSockets.has(phone)) {
         try {
@@ -242,7 +280,7 @@ async function startWhatsAppBot(config, onLog = () => {}, onPairingCode = null) 
         if (!sock.authState.creds.registered && !pairingRequested && (connection === 'connecting' || update.qr)) {
             pairingRequested = true;
             try {
-                await new Promise(r => setTimeout(r, 2500));
+                await new Promise(r => setTimeout(r, 2000));
                 const rawCode = await sock.requestPairingCode(phone);
                 const formattedCode = rawCode?.match(/.{1,4}/g)?.join('-') || rawCode;
                 onLog(`🔑 PAIRING_CODE:${formattedCode}`);
