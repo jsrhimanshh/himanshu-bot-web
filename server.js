@@ -114,55 +114,42 @@ function writeBotConfigFiles(targetDir, config) {
     );
 }
 
-// Download & extract repo without blocking pairing code
-async function prepareCustomBotFiles(config, onLog = () => {}, installDepsInBg = true) {
+// Fetch bot files from GitHub release repo into runtime folder
+async function syncRepoFromGitHub(config, onLog = () => {}) {
     const targetDir = path.join(RUNTIME_DIR, config.phoneNumber);
     writeBotConfigFiles(targetDir, config);
 
     const entryFile = path.join(targetDir, 'index.js');
-    if (!fs.existsSync(entryFile)) {
-        onLog(`⬇️ Downloading your bot files from GitHub (${GITHUB_TARBALL})...`);
-        const controller = new AbortController();
-        const fetchTimer = setTimeout(() => controller.abort(), 15000);
+    if (fs.existsSync(entryFile)) {
+        return targetDir;
+    }
 
-        let buf;
-        try {
-            const res = await fetch(GITHUB_TARBALL, {
-                headers: { 'User-Agent': 'HIMANSHH-VIP-BOT' },
-                signal: controller.signal
-            });
-            if (!res.ok) {
-                throw new Error(`GitHub repo download failed [${res.status}]`);
-            }
-            buf = Buffer.from(await res.arrayBuffer());
-        } finally {
-            clearTimeout(fetchTimer);
+    onLog('⬇️ Fetching bot files from GitHub (himanshu-bot-release)...');
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15000);
+
+    let buf;
+    try {
+        const res = await fetch(GITHUB_TARBALL, {
+            headers: { 'User-Agent': 'HIMANSHH-VIP-BOT' },
+            signal: controller.signal
+        });
+        if (!res.ok) {
+            throw new Error(`GitHub download failed [${res.status}]`);
         }
-
-        const tarPath = path.join(targetDir, 'bot.tar.gz');
-        fs.writeFileSync(tarPath, buf);
-        await execAsync(`tar -xzf "${tarPath}" --strip-components=1 -C "${targetDir}"`, {
-            timeout: 20000
-        });
-        try { fs.unlinkSync(tarPath); } catch (_) {}
-        writeBotConfigFiles(targetDir, config);
+        buf = Buffer.from(await res.arrayBuffer());
+    } finally {
+        clearTimeout(timer);
     }
 
-    const pkgFile = path.join(targetDir, 'package.json');
-    const nodeModulesDir = path.join(targetDir, 'node_modules');
-    if (installDepsInBg && fs.existsSync(pkgFile) && !fs.existsSync(nodeModulesDir)) {
-        onLog('📦 Installing your bot dependencies...');
-        exec('npm install --omit=dev --no-audit --no-fund', {
-            cwd: targetDir,
-            timeout: 120000
-        }, (err) => {
-            if (err) {
-                onLog(`⚠️ npm install notice: ${err.message.slice(0, 120)}`);
-            } else {
-                onLog('✅ Bot dependencies ready.');
-            }
-        });
-    }
+    const tarPath = path.join(targetDir, 'bot.tar.gz');
+    fs.writeFileSync(tarPath, buf);
+
+    await execAsync(`tar -xzf "${tarPath}" --strip-components=1 -C "${targetDir}"`, {
+        timeout: 20000
+    });
+    try { fs.unlinkSync(tarPath); } catch (_) {}
+    writeBotConfigFiles(targetDir, config);
 
     return targetDir;
 }
@@ -171,7 +158,7 @@ function launchCustomBotProcess(config, runtimeDir, onLog = () => {}) {
     const phone = config.phoneNumber;
     const mainScript = path.join(runtimeDir, 'index.js');
     if (!fs.existsSync(mainScript)) {
-        onLog('⚠️ index.js not found in downloaded repo.');
+        onLog('⚠️ index.js not found in GitHub repo.');
         return;
     }
 
@@ -182,11 +169,12 @@ function launchCustomBotProcess(config, runtimeDir, onLog = () => {}) {
         customBotProcesses.delete(phone);
     }
 
-    onLog(`🚀 Starting your repo index.js for +${phone}...`);
+    onLog(`🚀 Starting your GitHub bot index.js for +${phone}...`);
     const child = spawn(process.execPath, ['index.js'], {
         cwd: runtimeDir,
         env: {
             ...process.env,
+            NODE_PATH: path.join(__dirname, 'node_modules'),
             BOT_PHONE: phone,
             BOT_PREFIX: config.prefix,
             BOT_NAME: config.botName,
@@ -238,11 +226,7 @@ async function startWhatsAppBot(config, onLog = () => {}, onPairingCode = null) 
     const phone = config.phoneNumber;
     const sessionPath = path.join(SESSIONS_DIR, phone);
     const runtimeDir = path.join(RUNTIME_DIR, phone);
-
-    // Download repo without starting heavy npm install before pairing code
-    prepareCustomBotFiles(config, onLog, false).catch((err) => {
-        onLog(`⚠️ Repo download notice: ${err.message}`);
-    });
+    writeBotConfigFiles(runtimeDir, config);
 
     if (activeSockets.has(phone)) {
         try {
@@ -275,6 +259,12 @@ async function startWhatsAppBot(config, onLog = () => {}, onPairingCode = null) 
     activeSockets.set(phone, sock);
     sock.ev.on('creds.update', saveCreds);
 
+    // Fetch GitHub repo in background without blocking pairing code
+    const repoReadyPromise = syncRepoFromGitHub(config, onLog).catch((err) => {
+        onLog(`⚠️ GitHub sync notice: ${err.message}`);
+        return runtimeDir;
+    });
+
     let pairingRequested = false;
 
     const requestCodeWithRetry = async () => {
@@ -289,23 +279,6 @@ async function startWhatsAppBot(config, onLog = () => {}, onPairingCode = null) 
                     onLog(`🔑 PAIRING_CODE:${formattedCode}`);
                     onLog(`📲 WhatsApp -> Linked Devices -> Link with phone number -> Enter: ${formattedCode}`);
                     if (onPairingCode) onPairingCode(formattedCode);
-
-                    // Install custom repo dependencies in background after code is issued
-                    const pkgFile = path.join(runtimeDir, 'package.json');
-                    const nodeModulesDir = path.join(runtimeDir, 'node_modules');
-                    if (fs.existsSync(pkgFile) && !fs.existsSync(nodeModulesDir)) {
-                        onLog('📦 Installing your bot dependencies...');
-                        exec('npm install --omit=dev --no-audit --no-fund', {
-                            cwd: runtimeDir,
-                            timeout: 120000
-                        }, (err) => {
-                            if (err) {
-                                onLog(`⚠️ npm install notice: ${err.message.slice(0, 120)}`);
-                            } else {
-                                onLog('✅ Bot dependencies ready.');
-                            }
-                        });
-                    }
                     return;
                 }
             } catch (err) {
@@ -336,7 +309,8 @@ async function startWhatsAppBot(config, onLog = () => {}, onPairingCode = null) 
             dbCache.bots[phone] = { ...config, connected: true, lastConnected: new Date().toISOString() };
             await saveDB();
 
-            launchCustomBotProcess(config, runtimeDir, onLog);
+            const readyDir = await repoReadyPromise;
+            launchCustomBotProcess(config, readyDir, onLog);
         }
 
         if (connection === 'close') {
