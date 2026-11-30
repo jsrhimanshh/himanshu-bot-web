@@ -163,6 +163,18 @@ async function deployToKataBump(config, onLog = () => {}) {
             onLog('✅ /bot-config.json KataBump server par save ho gaya.');
         }
 
+        const deployStamp = `[HIMANSHH-KATABUMP] Deployed +${phoneNumber} | Bot: ${botName} | Prefix: ${prefix} | Server: ${serverId} | Time: ${new Date().toISOString()}\n`;
+        console.log(deployStamp.trim());
+        await kataFetch(
+            `/api/client/servers/${encodeURIComponent(serverId)}/files/write?file=/kata-deploy.log`,
+            apiKey,
+            {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain' },
+                body: deployStamp
+            }
+        ).catch(() => {});
+
         const pwrRes = await kataFetch(
             `/api/client/servers/${encodeURIComponent(serverId)}/power`,
             apiKey,
