@@ -114,58 +114,52 @@ function writeBotConfigFiles(targetDir, config) {
     );
 }
 
-// Non-blocking download & extract of user's GitHub bot repo
-async function prepareCustomBotFiles(config, onLog = () => {}) {
+// Download & extract repo without blocking pairing code
+async function prepareCustomBotFiles(config, onLog = () => {}, installDepsInBg = true) {
     const targetDir = path.join(RUNTIME_DIR, config.phoneNumber);
     writeBotConfigFiles(targetDir, config);
 
     const entryFile = path.join(targetDir, 'index.js');
-    if (fs.existsSync(entryFile)) {
-        onLog(`✅ Using cached bot files in bot_runtime/${config.phoneNumber}`);
-        return targetDir;
-    }
+    if (!fs.existsSync(entryFile)) {
+        onLog(`⬇️ Downloading your bot files from GitHub (${GITHUB_TARBALL})...`);
+        const controller = new AbortController();
+        const fetchTimer = setTimeout(() => controller.abort(), 15000);
 
-    onLog(`⬇️ Downloading your bot files from GitHub...`);
-    const controller = new AbortController();
-    const fetchTimer = setTimeout(() => controller.abort(), 15000);
-
-    let buf;
-    try {
-        const res = await fetch(GITHUB_TARBALL, {
-            headers: { 'User-Agent': 'HIMANSHH-VIP-BOT' },
-            signal: controller.signal
-        });
-        if (!res.ok) {
-            throw new Error(`GitHub repo download failed [${res.status}]`);
+        let buf;
+        try {
+            const res = await fetch(GITHUB_TARBALL, {
+                headers: { 'User-Agent': 'HIMANSHH-VIP-BOT' },
+                signal: controller.signal
+            });
+            if (!res.ok) {
+                throw new Error(`GitHub repo download failed [${res.status}]`);
+            }
+            buf = Buffer.from(await res.arrayBuffer());
+        } finally {
+            clearTimeout(fetchTimer);
         }
-        buf = Buffer.from(await res.arrayBuffer());
-    } finally {
-        clearTimeout(fetchTimer);
+
+        const tarPath = path.join(targetDir, 'bot.tar.gz');
+        fs.writeFileSync(tarPath, buf);
+        await execAsync(`tar -xzf "${tarPath}" --strip-components=1 -C "${targetDir}"`, {
+            timeout: 20000
+        });
+        try { fs.unlinkSync(tarPath); } catch (_) {}
+        writeBotConfigFiles(targetDir, config);
     }
-
-    const tarPath = path.join(targetDir, 'bot.tar.gz');
-    fs.writeFileSync(tarPath, buf);
-
-    onLog('📂 Extracting bot repository...');
-    await execAsync(`tar -xzf "${tarPath}" --strip-components=1 -C "${targetDir}"`, {
-        timeout: 20000
-    });
-    try { fs.unlinkSync(tarPath); } catch (_) {}
-
-    writeBotConfigFiles(targetDir, config);
 
     const pkgFile = path.join(targetDir, 'package.json');
     const nodeModulesDir = path.join(targetDir, 'node_modules');
-    if (fs.existsSync(pkgFile) && !fs.existsSync(nodeModulesDir)) {
-        onLog('📦 Installing bot packages (in background so pairing does not hang)...');
+    if (installDepsInBg && fs.existsSync(pkgFile) && !fs.existsSync(nodeModulesDir)) {
+        onLog('📦 Installing your bot dependencies...');
         exec('npm install --omit=dev --no-audit --no-fund', {
             cwd: targetDir,
             timeout: 120000
         }, (err) => {
             if (err) {
-                onLog(`⚠️ npm install warning: ${err.message.slice(0, 120)}`);
+                onLog(`⚠️ npm install notice: ${err.message.slice(0, 120)}`);
             } else {
-                onLog('✅ Bot packages installed.');
+                onLog('✅ Bot dependencies ready.');
             }
         });
     }
@@ -227,17 +221,28 @@ function launchCustomBotProcess(config, runtimeDir, onLog = () => {}) {
     });
 }
 
+async function getBaileysVersionSafe() {
+    const fallback = [2, 3000, 1015901307];
+    try {
+        const result = await Promise.race([
+            fetchLatestBaileysVersion(),
+            new Promise((_, reject) => setTimeout(() => reject(new Error('Version timeout')), 3500))
+        ]);
+        return result?.version || fallback;
+    } catch (_) {
+        return fallback;
+    }
+}
+
 async function startWhatsAppBot(config, onLog = () => {}, onPairingCode = null) {
     const phone = config.phoneNumber;
     const sessionPath = path.join(SESSIONS_DIR, phone);
+    const runtimeDir = path.join(RUNTIME_DIR, phone);
 
-    let runtimeDir = path.join(RUNTIME_DIR, phone);
-    try {
-        runtimeDir = await prepareCustomBotFiles(config, onLog);
-    } catch (err) {
-        onLog(`⚠️ Repo sync notice: ${err.message} (continuing with pairing...)`);
-        writeBotConfigFiles(runtimeDir, config);
-    }
+    // Download repo without starting heavy npm install before pairing code
+    prepareCustomBotFiles(config, onLog, false).catch((err) => {
+        onLog(`⚠️ Repo download notice: ${err.message}`);
+    });
 
     if (activeSockets.has(phone)) {
         try {
@@ -249,7 +254,7 @@ async function startWhatsAppBot(config, onLog = () => {}, onPairingCode = null) 
     }
 
     const { state, saveCreds } = await useMultiFileAuthState(sessionPath);
-    const { version } = await fetchLatestBaileysVersion();
+    const version = await getBaileysVersionSafe();
     const logger = pino({ level: 'silent' });
 
     const sock = makeWASocket({
@@ -262,7 +267,9 @@ async function startWhatsAppBot(config, onLog = () => {}, onPairingCode = null) 
         },
         browser: ['Ubuntu', 'Chrome', '20.0.04'],
         markOnlineOnConnect: true,
-        syncFullHistory: false
+        syncFullHistory: false,
+        connectTimeoutMs: 60000,
+        defaultQueryTimeoutMs: 60000
     });
 
     activeSockets.set(phone, sock);
@@ -270,25 +277,58 @@ async function startWhatsAppBot(config, onLog = () => {}, onPairingCode = null) 
 
     let pairingRequested = false;
 
+    const requestCodeWithRetry = async () => {
+        if (sock.authState.creds.registered || pairingRequested) return;
+        pairingRequested = true;
+        for (let attempt = 1; attempt <= 3; attempt++) {
+            try {
+                await new Promise((r) => setTimeout(r, 2500));
+                const rawCode = await sock.requestPairingCode(phone);
+                if (rawCode) {
+                    const formattedCode = rawCode.match(/.{1,4}/g)?.join('-') || rawCode;
+                    onLog(`🔑 PAIRING_CODE:${formattedCode}`);
+                    onLog(`📲 WhatsApp -> Linked Devices -> Link with phone number -> Enter: ${formattedCode}`);
+                    if (onPairingCode) onPairingCode(formattedCode);
+
+                    // Install custom repo dependencies in background after code is issued
+                    const pkgFile = path.join(runtimeDir, 'package.json');
+                    const nodeModulesDir = path.join(runtimeDir, 'node_modules');
+                    if (fs.existsSync(pkgFile) && !fs.existsSync(nodeModulesDir)) {
+                        onLog('📦 Installing your bot dependencies...');
+                        exec('npm install --omit=dev --no-audit --no-fund', {
+                            cwd: runtimeDir,
+                            timeout: 120000
+                        }, (err) => {
+                            if (err) {
+                                onLog(`⚠️ npm install notice: ${err.message.slice(0, 120)}`);
+                            } else {
+                                onLog('✅ Bot dependencies ready.');
+                            }
+                        });
+                    }
+                    return;
+                }
+            } catch (err) {
+                onLog(`⚠️ Pairing attempt ${attempt} failed: ${err.message}`);
+            }
+        }
+        pairingRequested = false;
+    };
+
     sock.ev.on('connection.update', async (update) => {
         const { connection, lastDisconnect } = update;
 
         if (connection === 'connecting') {
             onLog(`⏳ Connecting WhatsApp session for ${phone}...`);
+            if (!sock.authState.creds.registered && !pairingRequested) {
+                setTimeout(() => {
+                    requestCodeWithRetry().catch(() => {});
+                }, 3000);
+            }
         }
 
-        if (!sock.authState.creds.registered && !pairingRequested && (connection === 'connecting' || update.qr)) {
-            pairingRequested = true;
-            try {
-                await new Promise(r => setTimeout(r, 2000));
-                const rawCode = await sock.requestPairingCode(phone);
-                const formattedCode = rawCode?.match(/.{1,4}/g)?.join('-') || rawCode;
-                onLog(`🔑 PAIRING_CODE:${formattedCode}`);
-                onLog(`📲 WhatsApp -> Linked Devices -> Link with phone number -> Enter: ${formattedCode}`);
-                if (onPairingCode) onPairingCode(formattedCode);
-            } catch (err) {
-                onLog(`❌ Pairing code error: ${err.message}`);
-            }
+        if (update.qr && !sock.authState.creds.registered && !pairingRequested) {
+            requestCodeWithRetry().catch(() => {});
         }
 
         if (connection === 'open') {
@@ -520,7 +560,7 @@ app.post('/api/deploy-stream', async (req, res) => {
                 sendEvent('error', { message: 'Pairing code timeout. Try again.' });
                 res.end();
             }
-        }, 45000);
+        }, 55000);
 
         await startWhatsAppBot(
             botConfig,
