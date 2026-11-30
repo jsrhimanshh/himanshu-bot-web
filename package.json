@@ -1,12 +1,13 @@
 {
-  "name": "himanshu-vip-bot-web",
-  "version": "1.0.0",
+  "name": "himanshu-bot-web",
+  "version": "5.0.0",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
   },
   "dependencies": {
+    "@whiskeysockets/baileys": "^6.7.9",
     "express": "^4.21.2",
-    "ws": "^8.18.0"
+    "pino": "^9.5.0"
   }
 }
