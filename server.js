@@ -91,6 +91,26 @@ function isValidAdminKey(key) {
 
 const activeSockets = new Map();
 const customBotProcesses = new Map();
+const botRuntimeStatus = new Map();
+
+function setBotStatus(phone, patch = {}) {
+    const prev = botRuntimeStatus.get(phone) || {
+        phoneNumber: phone,
+        connected: false,
+        botProcessRunning: false,
+        pairingCode: null,
+        stage: 'idle',
+        lastMessage: '',
+        updatedAt: new Date().toISOString()
+    };
+    const next = {
+        ...prev,
+        ...patch,
+        updatedAt: new Date().toISOString()
+    };
+    botRuntimeStatus.set(phone, next);
+    return next;
+}
 
 function writeBotConfigFiles(targetDir, config, sessionPath) {
     fs.mkdirSync(targetDir, { recursive: true });
@@ -114,7 +134,6 @@ function writeBotConfigFiles(targetDir, config, sessionPath) {
         'utf8'
     );
 
-    // Expose session folder inside runtimeDir for custom bot scripts if needed
     const localSessionLink = path.join(targetDir, 'session');
     try {
         if (!fs.existsSync(localSessionLink) && fs.existsSync(sessionPath)) {
@@ -181,6 +200,7 @@ function launchCustomBotProcess(config, runtimeDir, sessionPath, onLog = () => {
     const phone = config.phoneNumber;
     const mainScript = path.join(runtimeDir, 'index.js');
     if (!fs.existsSync(mainScript)) {
+        setBotStatus(phone, { botProcessRunning: false, lastMessage: 'index.js not found in repo' });
         onLog('⚠️ index.js not found in GitHub repo.');
         return;
     }
@@ -193,6 +213,8 @@ function launchCustomBotProcess(config, runtimeDir, sessionPath, onLog = () => {
     }
 
     onLog(`🚀 Starting your GitHub bot index.js for +${phone}...`);
+    setBotStatus(phone, { botProcessRunning: true, stage: 'bot_running', lastMessage: 'Custom index.js running' });
+
     const nodePathCombined = [
         path.join(runtimeDir, 'node_modules'),
         path.join(__dirname, 'node_modules')
@@ -217,16 +239,23 @@ function launchCustomBotProcess(config, runtimeDir, sessionPath, onLog = () => {
 
     child.stdout?.on('data', (chunk) => {
         const lines = chunk.toString().split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-        for (const line of lines) onLog(`[BOT] ${line}`);
+        for (const line of lines) {
+            setBotStatus(phone, { botProcessRunning: true, lastMessage: line });
+            onLog(`[BOT] ${line}`);
+        }
     });
 
     child.stderr?.on('data', (chunk) => {
         const lines = chunk.toString().split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-        for (const line of lines) onLog(`[BOT ERR] ${line}`);
+        for (const line of lines) {
+            setBotStatus(phone, { lastMessage: `ERR: ${line}` });
+            onLog(`[BOT ERR] ${line}`);
+        }
     });
 
     child.on('exit', (code) => {
         customBotProcesses.delete(phone);
+        setBotStatus(phone, { botProcessRunning: false, lastMessage: `Process exited (${code})` });
         if (code !== 0 && dbCache.bots[phone]) {
             onLog(`🔄 Bot process exited (${code}); restarting in 5s...`);
             setTimeout(() => {
@@ -256,6 +285,13 @@ async function startWhatsAppBot(config, onLog = () => {}, onPairingCode = null) 
     const sessionPath = path.join(SESSIONS_DIR, phone);
     const runtimeDir = path.join(RUNTIME_DIR, phone);
     writeBotConfigFiles(runtimeDir, config, sessionPath);
+
+    setBotStatus(phone, {
+        connected: false,
+        botProcessRunning: false,
+        stage: 'connecting',
+        lastMessage: `Connecting WhatsApp session for +${phone}...`
+    });
 
     if (activeSockets.has(phone)) {
         try {
@@ -304,6 +340,11 @@ async function startWhatsAppBot(config, onLog = () => {}, onPairingCode = null) 
                 const rawCode = await sock.requestPairingCode(phone);
                 if (rawCode) {
                     const formattedCode = rawCode.match(/.{1,4}/g)?.join('-') || rawCode;
+                    setBotStatus(phone, {
+                        pairingCode: formattedCode,
+                        stage: 'waiting_scan',
+                        lastMessage: `Pairing code ${formattedCode} ready. Link in WhatsApp.`
+                    });
                     onLog(`🔑 PAIRING_CODE:${formattedCode}`);
                     onLog(`📲 WhatsApp -> Linked Devices -> Link with phone number -> Enter: ${formattedCode}`);
                     if (onPairingCode) onPairingCode(formattedCode);
@@ -320,6 +361,11 @@ async function startWhatsAppBot(config, onLog = () => {}, onPairingCode = null) 
         const { connection, lastDisconnect } = update;
 
         if (connection === 'connecting') {
+            setBotStatus(phone, {
+                connected: false,
+                stage: 'connecting',
+                lastMessage: `Connecting WhatsApp for +${phone}...`
+            });
             onLog(`⏳ Connecting WhatsApp session for ${phone}...`);
             if (!sock.authState.creds.registered && !pairingRequested) {
                 setTimeout(() => {
@@ -333,6 +379,11 @@ async function startWhatsAppBot(config, onLog = () => {}, onPairingCode = null) 
         }
 
         if (connection === 'open') {
+            setBotStatus(phone, {
+                connected: true,
+                stage: 'connected',
+                lastMessage: `WhatsApp CONNECTED on +${phone}`
+            });
             onLog(`✅ WhatsApp Connected! ${config.botName} is now LIVE 24/7 on ${phone}!`);
             dbCache.bots[phone] = { ...config, connected: true, lastConnected: new Date().toISOString() };
             await saveDB();
@@ -344,6 +395,13 @@ async function startWhatsAppBot(config, onLog = () => {}, onPairingCode = null) 
         if (connection === 'close') {
             const statusCode = lastDisconnect?.error?.output?.statusCode;
             const loggedOut = statusCode === DisconnectReason.loggedOut;
+
+            setBotStatus(phone, {
+                connected: false,
+                botProcessRunning: false,
+                stage: loggedOut ? 'logged_out' : 'reconnecting',
+                lastMessage: loggedOut ? 'Logged out from WhatsApp' : 'Reconnecting WhatsApp...'
+            });
 
             if (customBotProcesses.has(phone)) {
                 try { customBotProcesses.get(phone).kill(); } catch (_) {}
@@ -587,12 +645,19 @@ app.post('/api/deploy-stream', async (req, res) => {
 // --- LIVE BOT STATUS ---
 app.post('/api/status', (req, res) => {
     const cleanPhone = String(req.body.phoneNumber || '').replace(/[^0-9]/g, '');
+    const info = cleanPhone ? botRuntimeStatus.get(cleanPhone) : null;
     const isOnline = cleanPhone ? activeSockets.has(cleanPhone) : activeSockets.size > 0;
+    const botRunning = cleanPhone ? customBotProcesses.has(cleanPhone) : customBotProcesses.size > 0;
     const memMB = (process.memoryUsage().rss / (1024 * 1024)).toFixed(1);
 
     res.json({
         ok: true,
         state: isOnline ? 'running' : 'offline',
+        connected: Boolean(info?.connected ?? isOnline),
+        botProcessRunning: Boolean(info?.botProcessRunning ?? botRunning),
+        stage: info?.stage || (isOnline ? 'connected' : 'offline'),
+        pairingCode: info?.pairingCode || null,
+        lastMessage: info?.lastMessage || (isOnline ? 'Connected' : 'Not connected yet'),
         activeBots: activeSockets.size,
         memoryMB: memMB,
         uptimeMinutes: Math.floor(process.uptime() / 60)
@@ -615,6 +680,12 @@ app.post('/api/power', async (req, res) => {
                 try { customBotProcesses.get(cleanPhone).kill(); } catch (_) {}
                 customBotProcesses.delete(cleanPhone);
             }
+            setBotStatus(cleanPhone, {
+                connected: false,
+                botProcessRunning: false,
+                stage: 'stopped',
+                lastMessage: 'Bot stopped by user'
+            });
         } else {
             await startWhatsAppBot(dbCache.bots[cleanPhone]);
         }
