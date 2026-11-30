@@ -19,7 +19,7 @@ app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
 const GITHUB_TARBALL = 'https://api.github.com/repos/jsrhimanshh/himanshu-bot-release/tarball';
-const KATABUMP_BASE = (process.env.KATABUMP_API_URL || 'https://katabump.com').replace(/\/+$/, '');
+const KATABUMP_BASE = (process.env.KATABUMP_API_URL || 'https://panel.katabump.com').replace(/\/+$/, '');
 const DB_FILE = path.join(__dirname, 'users.json');
 const SESSIONS_DIR = path.join(__dirname, 'sessions');
 const RUNTIME_DIR = path.join(__dirname, 'bot_runtime');
@@ -39,7 +39,7 @@ const RENDER_EXTERNAL_URL = (process.env.RENDER_EXTERNAL_URL || 'https://himansh
 let dbCache = {
     users: {},
     bots: {},
-    announcement: '🔥 HIMANSHU VIP BOT Live! KataBump Server ID + QR Scanner & Pairing Active!'
+    announcement: '🔥 HIMANSHU VIP BOT Live! KataBump Server ID + API Direct Deploy Active!'
 };
 
 function loadLocalData() {
@@ -91,6 +91,118 @@ function isValidAdminKey(key) {
     return String(key || '').trim() === ADMIN_MASTER_KEY;
 }
 
+// --- KATABUMP (PTERODACTYL PANEL) API HELPERS ---
+async function kataFetch(endpoint, apiKey, options = {}) {
+    const cleanKey = String(apiKey || process.env.KATABUMP_API_KEY || '').trim().replace(/^Bearer\s+/i, '');
+    const headers = {
+        'Authorization': `Bearer ${cleanKey}`,
+        'Accept': 'Application/vnd.pterodactyl.v1+json',
+        'User-Agent': 'HIMANSHH-VIP-BOT',
+        ...(options.headers || {})
+    };
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15000);
+    try {
+        return await fetch(`${KATABUMP_BASE}${endpoint}`, {
+            ...options,
+            headers,
+            signal: controller.signal
+        });
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+async function deployToKataBump(config, onLog = () => {}) {
+    const { serverId, apiKey, phoneNumber, botName, prefix, autoReadStatus, welcomeNote } = config;
+    if (!serverId || !apiKey) {
+        throw new Error('KataBump Server ID aur API Key (ptlc_...) dono zaroori hain.');
+    }
+
+    onLog(`🖥️ Connecting to KataBump Panel (${KATABUMP_BASE}) | Server: ${serverId}...`);
+
+    // 1. Write /phone.txt
+    const phoneRes = await kataFetch(
+        `/api/client/servers/${encodeURIComponent(serverId)}/files/write?file=/phone.txt`,
+        apiKey,
+        {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain' },
+            body: String(phoneNumber)
+        }
+    );
+    if (!phoneRes.ok) {
+        const errTxt = await phoneRes.text().catch(() => '');
+        throw new Error(`phone.txt write fail [${phoneRes.status}] ${errTxt.slice(0, 100)}`);
+    }
+    onLog('✅ /phone.txt KataBump server par save ho gaya.');
+
+    // 2. Write /bot-config.json
+    const cfgPayload = JSON.stringify({
+        serverId,
+        prefix,
+        botName,
+        ownerName: 'HIMANSHH',
+        attribution: 'provided by himanshu',
+        autoReadStatus,
+        welcomeNote,
+        ownerNumber: phoneNumber
+    }, null, 2);
+
+    const cfgRes = await kataFetch(
+        `/api/client/servers/${encodeURIComponent(serverId)}/files/write?file=/bot-config.json`,
+        apiKey,
+        {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain' },
+            body: cfgPayload
+        }
+    );
+    if (!cfgRes.ok) {
+        const errTxt = await cfgRes.text().catch(() => '');
+        throw new Error(`bot-config.json write fail [${cfgRes.status}] ${errTxt.slice(0, 100)}`);
+    }
+    onLog('✅ /bot-config.json KataBump server par save ho gaya.');
+
+    // 3. Restart KataBump Server
+    const pwrRes = await kataFetch(
+        `/api/client/servers/${encodeURIComponent(serverId)}/power`,
+        apiKey,
+        {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ signal: 'restart' })
+        }
+    );
+    if (!pwrRes.ok) {
+        const errTxt = await pwrRes.text().catch(() => '');
+        throw new Error(`Server restart fail [${pwrRes.status}] ${errTxt.slice(0, 100)}`);
+    }
+    onLog('🔄 KataBump Server restart ho raha hai! Ab KataBump Console mein pairing code/QR dekhein.');
+    return true;
+}
+
+async function sendKataBumpPower(serverId, apiKey, signal = 'restart') {
+    const cleanId = String(serverId || '').trim();
+    const key = String(apiKey || process.env.KATABUMP_API_KEY || '').trim();
+    if (!cleanId || !key) return { ok: false, error: 'Server ID aur API Key zaroori hai.' };
+
+    const res = await kataFetch(
+        `/api/client/servers/${encodeURIComponent(cleanId)}/power`,
+        key,
+        {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ signal })
+        }
+    );
+    if (!res.ok) {
+        return { ok: false, error: `KataBump power error [${res.status}]` };
+    }
+    return { ok: true };
+}
+
+// --- LOCAL FALLBACK RUNTIME (Only used when Server ID / API Key not provided) ---
 const activeSockets = new Map();
 const customBotProcesses = new Map();
 const botRuntimeStatus = new Map();
@@ -148,98 +260,6 @@ function writeBotConfigFiles(targetDir, config, sessionPath) {
             fs.symlinkSync(sessionPath, localSessionLink, 'dir');
         }
     } catch (_) {}
-}
-
-async function syncWithKataBumpServer(config, onLog = () => {}) {
-    const serverId = String(config.serverId || '').trim();
-    const apiKey = String(config.apiKey || process.env.KATABUMP_API_KEY || '').trim();
-
-    if (!serverId) {
-        onLog('ℹ️ No KataBump Server ID entered; running on local 24/7 engine.');
-        return { ok: false, reason: 'no_server_id' };
-    }
-
-    onLog(`🖥️ Linking with KataBump Server ID: ${serverId}...`);
-
-    const headers = {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-        'User-Agent': 'HIMANSHH-VIP-BOT'
-    };
-    if (apiKey) {
-        headers['Authorization'] = apiKey.startsWith('Bearer ') ? apiKey : `Bearer ${apiKey}`;
-        headers['X-API-Key'] = apiKey;
-    }
-
-    const candidateUrls = [
-        `${KATABUMP_BASE}/api/client/servers/${encodeURIComponent(serverId)}/files/write?file=phone.txt`,
-        `${KATABUMP_BASE}/api/servers/${encodeURIComponent(serverId)}/config`
-    ];
-
-    for (const url of candidateUrls) {
-        try {
-            const controller = new AbortController();
-            const timer = setTimeout(() => controller.abort(), 7000);
-            const res = await fetch(url, {
-                method: url.includes('/files/write') ? 'POST' : 'PUT',
-                headers,
-                body: url.includes('/files/write')
-                    ? config.phoneNumber
-                    : JSON.stringify({
-                        serverId,
-                        phoneNumber: config.phoneNumber,
-                        botName: config.botName,
-                        prefix: config.prefix,
-                        autoReadStatus: config.autoReadStatus,
-                        welcomeNote: config.welcomeNote
-                    }),
-                signal: controller.signal
-            });
-            clearTimeout(timer);
-
-            if (res.ok) {
-                onLog(`✅ KataBump Server ID (${serverId}) synced.`);
-                return { ok: true, endpoint: url };
-            }
-            onLog(`⚠️ KataBump endpoint responded [${res.status}] on ${serverId}; continuing with local runtime.`);
-        } catch (err) {
-            onLog(`⚠️ KataBump sync notice (${serverId}): ${err.message}`);
-        }
-    }
-
-    return { ok: false, reason: 'katabump_unreachable_or_restricted' };
-}
-
-async function sendKataBumpPower(serverId, apiKey, signal = 'restart') {
-    const cleanId = String(serverId || '').trim();
-    const key = String(apiKey || process.env.KATABUMP_API_KEY || '').trim();
-    if (!cleanId) return;
-
-    const headers = {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json'
-    };
-    if (key) {
-        headers['Authorization'] = key.startsWith('Bearer ') ? key : `Bearer ${key}`;
-        headers['X-API-Key'] = key;
-    }
-
-    const endpoints = [
-        `${KATABUMP_BASE}/api/client/servers/${encodeURIComponent(cleanId)}/power`,
-        `${KATABUMP_BASE}/api/servers/${encodeURIComponent(cleanId)}/power`
-    ];
-
-    for (const url of endpoints) {
-        try {
-            const res = await fetch(url, {
-                method: 'POST',
-                headers,
-                body: JSON.stringify({ signal })
-            });
-            if (res.ok) return true;
-        } catch (_) {}
-    }
-    return false;
 }
 
 async function syncRepoFromGitHub(config, sessionPath, onLog = () => {}) {
@@ -313,13 +333,12 @@ function launchCustomBotProcess(config, runtimeDir, sessionPath, onLog = () => {
         customBotProcesses.delete(phone);
     }
 
-    const labelId = config.serverId ? ` [Server: ${config.serverId}]` : '';
-    onLog(`🚀 Starting your GitHub bot index.js for +${phone}${labelId}...`);
+    onLog(`🚀 Starting your GitHub bot index.js for +${phone}...`);
     setBotStatus(phone, {
         serverId: config.serverId || '',
         botProcessRunning: true,
         stage: 'bot_running',
-        lastMessage: `Custom index.js running${labelId}`
+        lastMessage: 'Custom index.js running'
     });
 
     const nodePathCombined = [
@@ -435,8 +454,6 @@ async function startWhatsAppBot(config, onLog = () => {}, onPairingReady = null)
 
     activeSockets.set(phone, sock);
     sock.ev.on('creds.update', saveCreds);
-
-    syncWithKataBumpServer(config, onLog).catch(() => {});
 
     const repoReadyPromise = syncRepoFromGitHub(config, sessionPath, onLog).catch((err) => {
         onLog(`⚠️ GitHub sync notice: ${err.message}`);
@@ -561,9 +578,10 @@ async function startWhatsAppBot(config, onLog = () => {}, onPairingReady = null)
 async function restoreSavedBots() {
     const savedList = Object.values(dbCache.bots || {});
     for (const botCfg of savedList) {
+        if (botCfg.serverId && botCfg.apiKey) continue; // KataBump bots run on KataBump server itself
         const sessionDir = path.join(SESSIONS_DIR, botCfg.phoneNumber);
         if (fs.existsSync(sessionDir)) {
-            console.log(`♻️ Restoring 24/7 custom bot session for ${botCfg.phoneNumber}...`);
+            console.log(`♻️ Restoring 24/7 local bot session for ${botCfg.phoneNumber}...`);
             startWhatsAppBot(botCfg).catch(() => {});
         }
     }
@@ -698,7 +716,7 @@ app.post('/api/admin/announcement', async (req, res) => {
     res.json({ ok: true });
 });
 
-// --- DEPLOY WITH KATABUMP SERVER ID + QR SCANNER & PAIRING CODE ---
+// --- DEPLOY: DIRECT KATABUMP (SERVER ID + API KEY) OR LOCAL FALLBACK ---
 app.post('/api/deploy-stream', async (req, res) => {
     res.setHeader('Content-Type', 'text/event-stream');
     res.setHeader('Cache-Control', 'no-cache');
@@ -713,6 +731,7 @@ app.post('/api/deploy-stream', async (req, res) => {
     const { serverId, apiKey, phoneNumber, botPrefix, botName, autoRead, welcomeNote, accountUser } = req.body;
     const cleanPhone = (phoneNumber || '').replace(/[^0-9]/g, '');
     const cleanServerId = String(serverId || '').trim();
+    const cleanApiKey = String(apiKey || '').trim();
 
     if (cleanPhone.length < 10) {
         const msg = 'Valid WhatsApp number (country code ke saath, jaise 9198XXXXXXXX) dalein.';
@@ -723,7 +742,7 @@ app.post('/api/deploy-stream', async (req, res) => {
 
     const botConfig = {
         serverId: cleanServerId,
-        apiKey: String(apiKey || '').trim(),
+        apiKey: cleanApiKey,
         phoneNumber: cleanPhone,
         prefix: (botPrefix || '!').trim().slice(0, 2) || '!',
         botName: (botName || 'HIMANSHU VIP BOT').replace(/['"\\]/g, '').slice(0, 35),
@@ -744,6 +763,17 @@ app.post('/api/deploy-stream', async (req, res) => {
         }
         await saveDB();
 
+        // MODE 1: Direct KataBump Server ID + API Key Deployment (No local socket conflict)
+        if (cleanServerId && cleanApiKey) {
+            await deployToKataBump(botConfig, (line) => sendEvent('log', { line }));
+            sendEvent('done', {
+                pairingCode: 'CHECK KATABUMP CONSOLE',
+                serverId: cleanServerId
+            });
+            return res.end();
+        }
+
+        // MODE 2: Local fallback if Server ID / API Key not provided
         const oldSessionDir = path.join(SESSIONS_DIR, cleanPhone);
         if (fs.existsSync(oldSessionDir)) {
             fs.rmSync(oldSessionDir, { recursive: true, force: true });
@@ -804,8 +834,42 @@ app.post('/api/deploy-stream', async (req, res) => {
     }
 });
 
-// --- LIVE BOT STATUS ---
-app.post('/api/status', (req, res) => {
+// --- LIVE BOT / KATABUMP SERVER STATUS ---
+app.post('/api/status', async (req, res) => {
+    const cleanServerId = String(req.body.serverId || '').trim();
+    const cleanApiKey = String(req.body.apiKey || '').trim();
+
+    if (cleanServerId && cleanApiKey) {
+        try {
+            const r = await kataFetch(
+                `/api/client/servers/${encodeURIComponent(cleanServerId)}/resources`,
+                cleanApiKey
+            );
+            if (!r.ok) {
+                return res.status(r.status).json({ ok: false, error: `KataBump error [${r.status}] — Server ID ya API Key check karein.` });
+            }
+            const json = await r.json();
+            const attr = json.attributes || {};
+            const rsrc = attr.resources || {};
+            const currentState = attr.current_state || 'offline';
+            const running = currentState === 'running';
+
+            return res.json({
+                ok: true,
+                state: currentState,
+                serverId: cleanServerId,
+                connected: running,
+                botProcessRunning: running,
+                memoryMB: ((rsrc.memory_bytes || 0) / (1024 * 1024)).toFixed(1),
+                cpu: (rsrc.cpu_absolute || 0).toFixed(1),
+                diskMB: ((rsrc.disk_bytes || 0) / (1024 * 1024)).toFixed(1),
+                lastMessage: `KataBump Server: ${currentState.toUpperCase()}`
+            });
+        } catch (err) {
+            return res.status(500).json({ ok: false, error: err.message });
+        }
+    }
+
     const cleanPhone = String(req.body.phoneNumber || '').replace(/[^0-9]/g, '');
     const info = cleanPhone ? botRuntimeStatus.get(cleanPhone) : null;
     const isOnline = cleanPhone ? activeSockets.has(cleanPhone) : activeSockets.size > 0;
@@ -836,8 +900,12 @@ app.post('/api/power', async (req, res) => {
     const targetServerId = String(req.body.serverId || cfg?.serverId || '').trim();
     const targetApiKey = String(req.body.apiKey || cfg?.apiKey || '').trim();
 
-    if (targetServerId) {
-        await sendKataBumpPower(targetServerId, targetApiKey, signal);
+    if (targetServerId && targetApiKey) {
+        const result = await sendKataBumpPower(targetServerId, targetApiKey, signal);
+        if (!result.ok) {
+            return res.status(400).json({ ok: false, error: result.error });
+        }
+        return res.json({ ok: true });
     }
 
     if (cleanPhone && cfg) {
