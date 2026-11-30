@@ -92,7 +92,7 @@ function isValidAdminKey(key) {
 const activeSockets = new Map();
 const customBotProcesses = new Map();
 
-function writeBotConfigFiles(targetDir, config) {
+function writeBotConfigFiles(targetDir, config, sessionPath) {
     fs.mkdirSync(targetDir, { recursive: true });
     fs.writeFileSync(path.join(targetDir, 'phone.txt'), config.phoneNumber, 'utf8');
     fs.writeFileSync(
@@ -105,19 +105,27 @@ function writeBotConfigFiles(targetDir, config) {
                 attribution: 'provided by himanshu',
                 autoReadStatus: config.autoReadStatus,
                 welcomeNote: config.welcomeNote,
-                ownerNumber: config.phoneNumber
+                ownerNumber: config.phoneNumber,
+                sessionPath
             },
             null,
             2
         ),
         'utf8'
     );
+
+    // Expose session folder inside runtimeDir for custom bot scripts if needed
+    const localSessionLink = path.join(targetDir, 'session');
+    try {
+        if (!fs.existsSync(localSessionLink) && fs.existsSync(sessionPath)) {
+            fs.symlinkSync(sessionPath, localSessionLink, 'dir');
+        }
+    } catch (_) {}
 }
 
-// Fetch bot files from GitHub release repo into runtime folder
-async function syncRepoFromGitHub(config, onLog = () => {}) {
+async function syncRepoFromGitHub(config, sessionPath, onLog = () => {}) {
     const targetDir = path.join(RUNTIME_DIR, config.phoneNumber);
-    writeBotConfigFiles(targetDir, config);
+    writeBotConfigFiles(targetDir, config, sessionPath);
 
     const entryFile = path.join(targetDir, 'index.js');
     if (fs.existsSync(entryFile)) {
@@ -149,12 +157,27 @@ async function syncRepoFromGitHub(config, onLog = () => {}) {
         timeout: 20000
     });
     try { fs.unlinkSync(tarPath); } catch (_) {}
-    writeBotConfigFiles(targetDir, config);
+    writeBotConfigFiles(targetDir, config, sessionPath);
+
+    const pkgFile = path.join(targetDir, 'package.json');
+    if (fs.existsSync(pkgFile)) {
+        onLog('📦 Installing custom repo dependencies...');
+        exec('npm install --omit=dev --no-audit --no-fund', {
+            cwd: targetDir,
+            timeout: 120000
+        }, (err) => {
+            if (err) {
+                onLog(`⚠️ Repo npm install notice: ${err.message.slice(0, 120)}`);
+            } else {
+                onLog('✅ Custom repo dependencies installed.');
+            }
+        });
+    }
 
     return targetDir;
 }
 
-function launchCustomBotProcess(config, runtimeDir, onLog = () => {}) {
+function launchCustomBotProcess(config, runtimeDir, sessionPath, onLog = () => {}) {
     const phone = config.phoneNumber;
     const mainScript = path.join(runtimeDir, 'index.js');
     if (!fs.existsSync(mainScript)) {
@@ -170,16 +193,22 @@ function launchCustomBotProcess(config, runtimeDir, onLog = () => {}) {
     }
 
     onLog(`🚀 Starting your GitHub bot index.js for +${phone}...`);
+    const nodePathCombined = [
+        path.join(runtimeDir, 'node_modules'),
+        path.join(__dirname, 'node_modules')
+    ].join(path.delimiter);
+
     const child = spawn(process.execPath, ['index.js'], {
         cwd: runtimeDir,
         env: {
             ...process.env,
-            NODE_PATH: path.join(__dirname, 'node_modules'),
+            NODE_PATH: nodePathCombined,
             BOT_PHONE: phone,
             BOT_PREFIX: config.prefix,
             BOT_NAME: config.botName,
             OWNER_NAME: 'HIMANSHH',
-            BOT_ATTRIBUTION: 'provided by himanshu'
+            BOT_ATTRIBUTION: 'provided by himanshu',
+            SESSION_DIR: sessionPath
         },
         stdio: ['ignore', 'pipe', 'pipe']
     });
@@ -187,13 +216,13 @@ function launchCustomBotProcess(config, runtimeDir, onLog = () => {}) {
     customBotProcesses.set(phone, child);
 
     child.stdout?.on('data', (chunk) => {
-        const line = chunk.toString().trim();
-        if (line) onLog(`[BOT] ${line}`);
+        const lines = chunk.toString().split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        for (const line of lines) onLog(`[BOT] ${line}`);
     });
 
     child.stderr?.on('data', (chunk) => {
-        const line = chunk.toString().trim();
-        if (line) onLog(`[BOT ERR] ${line}`);
+        const lines = chunk.toString().split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        for (const line of lines) onLog(`[BOT ERR] ${line}`);
     });
 
     child.on('exit', (code) => {
@@ -202,7 +231,7 @@ function launchCustomBotProcess(config, runtimeDir, onLog = () => {}) {
             onLog(`🔄 Bot process exited (${code}); restarting in 5s...`);
             setTimeout(() => {
                 if (dbCache.bots[phone]) {
-                    launchCustomBotProcess(config, runtimeDir, onLog);
+                    launchCustomBotProcess(config, runtimeDir, sessionPath, onLog);
                 }
             }, 5000);
         }
@@ -226,7 +255,7 @@ async function startWhatsAppBot(config, onLog = () => {}, onPairingCode = null) 
     const phone = config.phoneNumber;
     const sessionPath = path.join(SESSIONS_DIR, phone);
     const runtimeDir = path.join(RUNTIME_DIR, phone);
-    writeBotConfigFiles(runtimeDir, config);
+    writeBotConfigFiles(runtimeDir, config, sessionPath);
 
     if (activeSockets.has(phone)) {
         try {
@@ -259,8 +288,7 @@ async function startWhatsAppBot(config, onLog = () => {}, onPairingCode = null) 
     activeSockets.set(phone, sock);
     sock.ev.on('creds.update', saveCreds);
 
-    // Fetch GitHub repo in background without blocking pairing code
-    const repoReadyPromise = syncRepoFromGitHub(config, onLog).catch((err) => {
+    const repoReadyPromise = syncRepoFromGitHub(config, sessionPath, onLog).catch((err) => {
         onLog(`⚠️ GitHub sync notice: ${err.message}`);
         return runtimeDir;
     });
@@ -310,7 +338,7 @@ async function startWhatsAppBot(config, onLog = () => {}, onPairingCode = null) 
             await saveDB();
 
             const readyDir = await repoReadyPromise;
-            launchCustomBotProcess(config, readyDir, onLog);
+            launchCustomBotProcess(config, readyDir, sessionPath, onLog);
         }
 
         if (connection === 'close') {
