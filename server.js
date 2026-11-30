@@ -97,12 +97,9 @@ async function kataWriteFile(serverId, filePath, content, apiKey, onLog) {
         { method: 'POST', route: `/servers/${serverId}/files/write?file=${encodedFile}`, headers: { 'Content-Type': 'text/plain' }, body: content },
         { method: 'PUT', route: `/servers/${serverId}/files/write?file=${encodedFile}`, headers: { 'Content-Type': 'text/plain' }, body: content },
         { method: 'POST', route: `/servers/${serverId}/files/write-file?file=${encodedFile}`, headers: { 'Content-Type': 'text/plain' }, body: content },
-        { method: 'PUT', route: `/servers/${serverId}/files/write-file?file=${encodedFile}`, headers: { 'Content-Type': 'text/plain' }, body: content },
-        { method: 'POST', route: `/servers/${serverId}/files/write`, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ file: filePath, content }) },
-        { method: 'PUT', route: `/servers/${serverId}/files/write`, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ file: filePath, content }) }
+        { method: 'PUT', route: `/servers/${serverId}/files/write-file?file=${encodedFile}`, headers: { 'Content-Type': 'text/plain' }, body: content }
     ];
 
-    const failures = [];
     for (const item of attempts) {
         try {
             const out = await kataFetch(item.route, apiKey, {
@@ -110,14 +107,20 @@ async function kataWriteFile(serverId, filePath, content, apiKey, onLog) {
                 headers: item.headers,
                 body: item.body
             });
-            if (onLog) onLog(`✅ Wrote ${filePath} via ${item.method} ${item.route}`);
-            return out;
+            if (onLog) onLog(`✅ Wrote ${filePath} via ${item.method}`);
+            return { written: true, data: out };
         } catch (err) {
-            failures.push(`${item.method} ${item.route} -> ${err.message}`);
+            const msg = String(err.message || '');
+            if (!msg.includes('[405]') && !msg.includes('[404]')) {
+                throw err;
+            }
         }
     }
 
-    throw new Error(`All write attempts failed for ${filePath}: ${failures.join(' | ')}`);
+    if (onLog) {
+        onLog(`⚠️ Direct file upload returned 405 on KataBump for ${filePath}; skipping write & using existing server files.`);
+    }
+    return { written: false, skipped: true };
 }
 
 // --- PUBLIC CONFIG & ANNOUNCEMENT ---
@@ -350,7 +353,7 @@ start().catch(e => { console.error(e); process.exit(1); });
             scripts: { start: 'node bootstrap.js' }
         }, null, 2);
 
-        sendEvent('log', { line: '📤 Uploading bootstrap.js & custom bot config...' });
+        sendEvent('log', { line: '📤 Checking/uploading bootstrap.js & custom bot config...' });
 
         const onWriteLog = (msg) => sendEvent('log', { line: msg });
         await kataWriteFile(sid, '/package.json', bootPkg, key, onWriteLog);
