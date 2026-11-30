@@ -5,6 +5,7 @@ const { exec, spawn } = require('child_process');
 const util = require('util');
 const execAsync = util.promisify(exec);
 const pino = require('pino');
+const QRCode = require('qrcode');
 const {
     default: makeWASocket,
     useMultiFileAuthState,
@@ -38,7 +39,7 @@ const RENDER_EXTERNAL_URL = (process.env.RENDER_EXTERNAL_URL || 'https://himansh
 let dbCache = {
     users: {},
     bots: {},
-    announcement: '🔥 HIMANSHU VIP BOT Live! KataBump Server ID + 24/7 WhatsApp Bot Active!'
+    announcement: '🔥 HIMANSHU VIP BOT Live! KataBump Server ID + QR Scanner & Pairing Active!'
 };
 
 function loadLocalData() {
@@ -101,6 +102,7 @@ function setBotStatus(phone, patch = {}) {
         connected: false,
         botProcessRunning: false,
         pairingCode: null,
+        qrDataUrl: null,
         stage: 'idle',
         lastMessage: '',
         updatedAt: new Date().toISOString()
@@ -148,7 +150,6 @@ function writeBotConfigFiles(targetDir, config, sessionPath) {
     } catch (_) {}
 }
 
-// KataBump Server ID API integration (supports Pterodactyl / KataBump panel routes)
 async function syncWithKataBumpServer(config, onLog = () => {}) {
     const serverId = String(config.serverId || '').trim();
     const apiKey = String(config.apiKey || process.env.KATABUMP_API_KEY || '').trim();
@@ -387,7 +388,7 @@ async function getBaileysVersionSafe() {
     }
 }
 
-async function startWhatsAppBot(config, onLog = () => {}, onPairingCode = null) {
+async function startWhatsAppBot(config, onLog = () => {}, onPairingReady = null) {
     const phone = config.phoneNumber;
     const sessionPath = path.join(SESSIONS_DIR, phone);
     const runtimeKey = config.serverId ? `${config.serverId}_${phone}` : phone;
@@ -398,6 +399,8 @@ async function startWhatsAppBot(config, onLog = () => {}, onPairingCode = null) 
         serverId: config.serverId || '',
         connected: false,
         botProcessRunning: false,
+        pairingCode: null,
+        qrDataUrl: null,
         stage: 'connecting',
         lastMessage: `Connecting WhatsApp session for +${phone}...`
     });
@@ -447,18 +450,18 @@ async function startWhatsAppBot(config, onLog = () => {}, onPairingCode = null) 
         pairingRequested = true;
         for (let attempt = 1; attempt <= 3; attempt++) {
             try {
-                await new Promise((r) => setTimeout(r, 2500));
+                await new Promise((r) => setTimeout(r, 2000));
                 const rawCode = await sock.requestPairingCode(phone);
                 if (rawCode) {
                     const formattedCode = rawCode.match(/.{1,4}/g)?.join('-') || rawCode;
                     setBotStatus(phone, {
                         pairingCode: formattedCode,
                         stage: 'waiting_scan',
-                        lastMessage: `Pairing code ${formattedCode} ready. Link in WhatsApp.`
+                        lastMessage: `Pairing code ${formattedCode} or QR scanner ready.`
                     });
                     onLog(`🔑 PAIRING_CODE:${formattedCode}`);
                     onLog(`📲 WhatsApp -> Linked Devices -> Link with phone number -> Enter: ${formattedCode}`);
-                    if (onPairingCode) onPairingCode(formattedCode);
+                    if (onPairingReady) onPairingReady({ pairingCode: formattedCode });
                     return;
                 }
             } catch (err) {
@@ -469,7 +472,27 @@ async function startWhatsAppBot(config, onLog = () => {}, onPairingCode = null) 
     };
 
     sock.ev.on('connection.update', async (update) => {
-        const { connection, lastDisconnect } = update;
+        const { connection, lastDisconnect, qr } = update;
+
+        if (qr && !sock.authState.creds.registered) {
+            try {
+                const qrDataUrl = await QRCode.toDataURL(qr, { margin: 2, width: 260 });
+                setBotStatus(phone, {
+                    qrDataUrl,
+                    stage: 'waiting_scan',
+                    lastMessage: 'QR Scanner ready! Scan with WhatsApp Linked Devices.'
+                });
+                onLog(`📷 QR_SCANNER_READY:${qrDataUrl}`);
+                onLog('📱 WhatsApp -> Linked Devices -> Link a Device -> Scan QR Scanner.');
+                if (onPairingReady) onPairingReady({ qrDataUrl });
+            } catch (err) {
+                onLog(`⚠️ QR generation error: ${err.message}`);
+            }
+
+            if (!pairingRequested) {
+                requestCodeWithRetry().catch(() => {});
+            }
+        }
 
         if (connection === 'connecting') {
             setBotStatus(phone, {
@@ -481,17 +504,15 @@ async function startWhatsAppBot(config, onLog = () => {}, onPairingCode = null) 
             if (!sock.authState.creds.registered && !pairingRequested) {
                 setTimeout(() => {
                     requestCodeWithRetry().catch(() => {});
-                }, 3000);
+                }, 2500);
             }
-        }
-
-        if (update.qr && !sock.authState.creds.registered && !pairingRequested) {
-            requestCodeWithRetry().catch(() => {});
         }
 
         if (connection === 'open') {
             setBotStatus(phone, {
                 connected: true,
+                pairingCode: null,
+                qrDataUrl: null,
                 stage: 'connected',
                 lastMessage: `WhatsApp CONNECTED on +${phone}`
             });
@@ -677,7 +698,7 @@ app.post('/api/admin/announcement', async (req, res) => {
     res.json({ ok: true });
 });
 
-// --- DEPLOY WITH KATABUMP SERVER ID + LIVE PAIRING CODE ---
+// --- DEPLOY WITH KATABUMP SERVER ID + QR SCANNER & PAIRING CODE ---
 app.post('/api/deploy-stream', async (req, res) => {
     res.setHeader('Content-Type', 'text/event-stream');
     res.setHeader('Cache-Control', 'no-cache');
@@ -728,25 +749,50 @@ app.post('/api/deploy-stream', async (req, res) => {
             fs.rmSync(oldSessionDir, { recursive: true, force: true });
         }
 
+        let latestPairingCode = null;
+        let latestQrDataUrl = null;
         let finished = false;
-        const timeout = setTimeout(() => {
+
+        const finishOnce = () => {
             if (!finished) {
                 finished = true;
-                sendEvent('log', { line: '⚠️ Pairing code timeout. Dobara Deploy dabayein.' });
-                sendEvent('error', { message: 'Pairing code timeout. Try again.' });
+                clearTimeout(timeout);
+                sendEvent('done', {
+                    pairingCode: latestPairingCode,
+                    qrDataUrl: latestQrDataUrl,
+                    serverId: cleanServerId
+                });
                 res.end();
+            }
+        };
+
+        const timeout = setTimeout(() => {
+            if (!finished) {
+                if (latestPairingCode || latestQrDataUrl) {
+                    finishOnce();
+                } else {
+                    finished = true;
+                    sendEvent('log', { line: '⚠️ Pairing code / QR timeout. Dobara Deploy dabayein.' });
+                    sendEvent('error', { message: 'Pairing code timeout. Try again.' });
+                    res.end();
+                }
             }
         }, 55000);
 
         await startWhatsAppBot(
             botConfig,
             (line) => sendEvent('log', { line }),
-            (pairingCode) => {
-                if (!finished) {
-                    finished = true;
-                    clearTimeout(timeout);
-                    sendEvent('done', { pairingCode, serverId: cleanServerId });
-                    res.end();
+            ({ pairingCode, qrDataUrl }) => {
+                if (pairingCode) {
+                    latestPairingCode = pairingCode;
+                    sendEvent('pairing', { pairingCode });
+                }
+                if (qrDataUrl) {
+                    latestQrDataUrl = qrDataUrl;
+                    sendEvent('qr', { qrDataUrl });
+                }
+                if (!finished && (latestPairingCode || latestQrDataUrl)) {
+                    finishOnce();
                 }
             }
         );
@@ -774,6 +820,7 @@ app.post('/api/status', (req, res) => {
         botProcessRunning: Boolean(info?.botProcessRunning ?? botRunning),
         stage: info?.stage || (isOnline ? 'connected' : 'offline'),
         pairingCode: info?.pairingCode || null,
+        qrDataUrl: info?.qrDataUrl || null,
         lastMessage: info?.lastMessage || (isOnline ? 'Connected' : 'Not connected yet'),
         activeBots: activeSockets.size,
         memoryMB: memMB,
@@ -807,6 +854,8 @@ app.post('/api/power', async (req, res) => {
             setBotStatus(cleanPhone, {
                 connected: false,
                 botProcessRunning: false,
+                pairingCode: null,
+                qrDataUrl: null,
                 stage: 'stopped',
                 lastMessage: 'Bot stopped by user'
             });
