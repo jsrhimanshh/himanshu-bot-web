@@ -368,6 +368,20 @@
       margin-top: 20px; padding: 18px; border-radius: 12px; border: 2px dashed var(--accent);
       background: var(--card-2); text-align: center; display: none;
     }
+    .link-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px; align-items: center; justify-items: center; margin-top: 12px;
+    }
+    .qr-panel { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    #qrBox {
+      display: none; width: 210px; height: 210px; background: #ffffff;
+      padding: 8px; border-radius: 12px; border: 2px solid var(--accent); object-fit: contain;
+    }
+    #qrPlaceholder {
+      width: 210px; height: 210px; border-radius: 12px; border: 1px dashed var(--border);
+      background: var(--bg); color: var(--muted); font-size: 0.82rem;
+      display: flex; align-items: center; justify-content: center; padding: 12px; text-align: center;
+    }
     .pairing-digits { font-size: 2rem; font-weight: 900; letter-spacing: 4px; color: var(--accent); margin: 8px 0; }
     .status { margin-top: 14px; font-size: 0.92rem; color: var(--accent); text-align: center; font-weight: 600; }
 
@@ -508,7 +522,7 @@
     <div id="tab-deploy">
       <div class="card">
         <h2 data-i18n="title">1-Click KataBump Bot Deployer</h2>
-        <p class="sub" data-i18n="subtitle">Apni KataBump ID, API Key aur WhatsApp number dalo — bot automatically deploy hokar pairing code dega.</p>
+        <p class="sub" data-i18n="subtitle">Apni KataBump ID, API Key aur WhatsApp number dalo — bot automatically deploy hokar QR aur pairing code dega.</p>
 
         <div class="help-banner">
           <span data-i18n="bannerTxt">🆕 Pehli baar chala rahe hain? Server ID aur API Key nikalna seekhein:</span>
@@ -563,7 +577,7 @@
           </div>
         </div>
 
-        <button class="btn-primary" id="deployBtn" data-i18n="deployBtn">🚀 Deploy & Get Pairing Code</button>
+        <button class="btn-primary" id="deployBtn" data-i18n="deployBtn">🚀 Deploy & Get QR / Pairing Code</button>
 
         <div class="power-row">
           <button class="pill-btn" onclick="powerAction('restart')" data-i18n="btnRestart">🔄 Restart Bot</button>
@@ -581,9 +595,19 @@
         </div>
 
         <div class="code-box" id="codeBox">
-          <div data-i18n="codeLabel">WhatsApp -> Linked Devices -> Link with Phone Number mein yeh code dalo:</div>
-          <div class="pairing-digits" id="pairingCode">---- ----</div>
-          <button class="pill-btn" onclick="copyCode()" id="copyBtn">📋 Copy Code</button>
+          <div data-i18n="codeLabel">WhatsApp -> Linked Devices -> Link a Device (QR Scan) ya Link with Phone Number (Code):</div>
+          <div class="link-grid">
+            <div class="qr-panel">
+              <div style="font-size:0.84rem; font-weight:700; color:var(--text);">📷 QR Scanner</div>
+              <img id="qrBox" alt="WhatsApp QR Scanner" />
+              <div id="qrPlaceholder">QR yahan aayega jab generate hoga</div>
+            </div>
+            <div>
+              <div style="font-size:0.84rem; font-weight:700; color:var(--text);">🔑 8-Digit Pairing Code</div>
+              <div class="pairing-digits" id="pairingCode">---- ----</div>
+              <button class="pill-btn" onclick="copyCode()" id="copyBtn">📋 Copy Code</button>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -658,9 +682,9 @@
             <span class="step-num">5</span>
             <span class="step-title" data-i18n="s5Title">WhatsApp Link Karein (Final Step)</span>
           </div>
-          <p class="step-body" data-i18n="s5Desc">Screen par 8-digit Pairing Code (jaise <code>ABCD-1234</code>) aate hi <b>Copy Code</b> dabayein. Apne phone mein <b>WhatsApp</b> kholein -> <b>3 Dots (ya Settings) -> Linked Devices -> Link a Device -> Link with phone number instead</b> par click karke code paste karein. 5 second mein aapka bot chalu ho jayega!</p>
+          <p class="step-body" data-i18n="s5Desc">Screen par QR Scanner ya 8-digit Pairing Code (jaise <code>ABCD-1234</code>) aate hi WhatsApp mein <b>Linked Devices -> Link a Device</b> se QR scan karein ya <b>Link with phone number instead</b> se code paste karein. 5 second mein aapka bot chalu ho jayega!</p>
           <div class="ui-path">
-            <span>📱 WhatsApp -> Linked Devices -> Link with Phone Number</span>
+            <span>📱 WhatsApp -> Linked Devices -> Scan QR / Link with Phone</span>
             <span class="example-tag">Type: !menu</span>
           </div>
         </div>
@@ -698,8 +722,8 @@
             <div class="stat-val" id="valCpu">-- %</div>
           </div>
           <div class="stat-card">
-            <div class="stat-label" data-i18n="stDisk">Disk Used</div>
-            <div class="stat-val" id="valDisk">-- MB</div>
+            <div class="stat-label" data-i18n="stDisk">Bot Process</div>
+            <div class="stat-val" id="valDisk">--</div>
           </div>
         </div>
 
@@ -747,7 +771,7 @@
         <h3 style="margin-top:10px;" data-i18n="ticketTitle">🎫 Raise Support Ticket (Direct WhatsApp)</h3>
         <label data-i18n="lblIssue">Problem Type Chunein</label>
         <select id="issueType">
-          <option value="Pairing Code Issue">🔑 Pairing Code Nahi Aa Raha</option>
+          <option value="Pairing Code Issue">🔑 Pairing Code / QR Nahi Aa Raha</option>
           <option value="KataBump Server Error">🖥️ KataBump Deploy / Disk Error</option>
           <option value="Command Bug">🐞 Bot Command Kaam Nahi Kar Rahi</option>
           <option value="Custom Feature">✨ Custom Bot / New Command Request</option>
@@ -842,9 +866,44 @@
 
     let verifiedAdminKey = '';
 
+    function showQrImage(dataUrl) {
+      if (!dataUrl) return;
+      const qrBox = document.getElementById('qrBox');
+      const qrPlaceholder = document.getElementById('qrPlaceholder');
+      const codeBox = document.getElementById('codeBox');
+      if (qrBox) {
+        qrBox.src = dataUrl;
+        qrBox.style.display = 'block';
+      }
+      if (qrPlaceholder) qrPlaceholder.style.display = 'none';
+      if (codeBox) codeBox.style.display = 'block';
+    }
+
+    function showPairingCodeValue(code) {
+      if (!code) return;
+      const pairingEl = document.getElementById('pairingCode');
+      const codeBox = document.getElementById('codeBox');
+      if (pairingEl) pairingEl.textContent = code;
+      if (codeBox) codeBox.style.display = 'block';
+    }
+
+    function resetLinkBox() {
+      const qrBox = document.getElementById('qrBox');
+      const qrPlaceholder = document.getElementById('qrPlaceholder');
+      const pairingEl = document.getElementById('pairingCode');
+      const copyBtn = document.getElementById('copyBtn');
+      if (qrBox) {
+        qrBox.removeAttribute('src');
+        qrBox.style.display = 'none';
+      }
+      if (qrPlaceholder) qrPlaceholder.style.display = 'flex';
+      if (pairingEl) pairingEl.textContent = '---- ----';
+      if (copyBtn) copyBtn.textContent = '📋 Copy Code';
+      document.getElementById('codeBox').style.display = 'none';
+    }
+
     // --- 0. ANIMATED THEME BACKGROUND GENERATORS ---
     function initThemeBackgrounds() {
-      // 1. Falling Stars for Black Theme
       const starsLayer = document.getElementById('starsBgLayer');
       if (starsLayer && starsLayer.children.length === 0) {
         for (let i = 0; i < 42; i++) {
@@ -860,7 +919,6 @@
         }
       }
 
-      // 2. iPhone Oni Emoji Background
       const oniLayer = document.getElementById('oniBgLayer');
       if (oniLayer && oniLayer.children.length === 0) {
         const positions = [
@@ -901,7 +959,6 @@
         });
       }
 
-      // 3. Fire Sparks Rising
       const fireLayer = document.getElementById('fireBgLayer');
       if (fireLayer && fireLayer.children.length === 0) {
         const fireChars = ['🔥', '✨', '🔥', '🔸'];
@@ -917,7 +974,6 @@
         }
       }
 
-      // 4. Fight Clash Tokens
       const fightLayer = document.getElementById('fightBgLayer');
       if (fightLayer && fightLayer.children.length === 0) {
         const fightTokens = [
@@ -958,7 +1014,6 @@
       };
     });
 
-    // --- THEMES SWITCHER (GOLD, BLACK STARS, ONI DEMON, FIRE, FIGHT, CYBER, OCEAN, LIGHT) ---
     const themes = [
       { id: 'gold', html: '🎨 Theme: VIP Gold' },
       { id: 'black', html: '✨ Theme: Black Starfall' },
@@ -1003,7 +1058,7 @@
         tabMonitor: '📊 Server Status',
         tabSupport: '🎧 Support',
         title: '1-Click KataBump Bot Deployer',
-        subtitle: 'Apni KataBump ID, API Key aur WhatsApp number dalo — bot automatically deploy hokar pairing code dega.',
+        subtitle: 'Apni KataBump ID, API Key aur WhatsApp number dalo — bot automatically deploy hokar QR aur pairing code dega.',
         bannerTxt: '🆕 Pehli baar chala rahe hain? Server ID aur API Key nikalna seekhein:',
         bannerBtn: '📖 Shuru Se Guide Dekhein',
         lblServer: 'KataBump Server ID (jaise a1b2c3d4)',
@@ -1014,10 +1069,10 @@
         cfgName: 'Bot Display Name',
         cfgRead: 'Auto-Read Status',
         cfgWelcome: 'Custom Welcome / Status Note',
-        deployBtn: '🚀 Deploy & Get Pairing Code',
+        deployBtn: '🚀 Deploy & Get QR / Pairing Code',
         btnRestart: '🔄 Restart Bot',
         btnStop: '⏹️ Stop Bot',
-        codeLabel: 'WhatsApp -> Linked Devices -> Link with Phone Number mein yeh code dalo:',
+        codeLabel: 'WhatsApp -> Linked Devices -> Link a Device (QR Scan) ya Link with Phone Number (Code):',
         gMainTitle: '📖 Shuru Se End Tak Full Setup Guide',
         gMainSub: 'Neeche diye asli KataBump links par click karke sirf 5 steps mein apna Bot chalu karein.',
         s1Title: 'KataBump Par Free Account & Server Banayein',
@@ -1029,15 +1084,15 @@
         s4Title: 'Website Par Details Daal Kar Deploy Karein',
         s4Desc: 'Ab is website ke Deploy Bot tab mein aayein. Pehle box mein Server ID, doosre mein API Key, aur teesre mein apna WhatsApp Number country code ke saath (bina + lagaye, jaise 918595142791) dalein aur Deploy button daba kar 30-50 second wait karein.',
         s5Title: 'WhatsApp Link Karein (Final Step)',
-        s5Desc: 'Screen par 8-digit Pairing Code aate hi Copy Code dabayein. Apne phone mein WhatsApp kholein -> 3 Dots (ya Settings) -> Linked Devices -> Link a Device -> Link with phone number instead par click karke code paste karein. 5 second mein aapka bot chalu ho jayega!',
+        s5Desc: 'Screen par QR Scanner ya 8-digit Pairing Code aate hi WhatsApp mein Linked Devices -> Link a Device se QR scan karein ya Link with phone number instead se code paste karein. 5 second mein aapka bot chalu ho jayega!',
         gReadyBtn: '✅ Samajh Gaya — Ab Deploy Karein',
         zipLink: '📦 Manual Locked Bot ZIP Download Karein',
         monTitle: '📊 Live KataBump Server Monitor',
-        monSub: 'Apne bot server ki live condition, RAM aur CPU usage check karein.',
+        monSub: 'Apne bot server ki live condition, RAM aur Bot process check karein.',
         stState: 'Server Status',
         stRam: 'RAM Used',
         stCpu: 'CPU Load',
-        stDisk: 'Disk Used',
+        stDisk: 'Bot Process',
         accTitle: '👤 Aapki VIP Profile',
         supTitle: '🎧 VIP Customer Support',
         supSub: 'Koi error aa raha hai ya naya feature chahiye? Direct Himanshu se connect karein.',
@@ -1066,7 +1121,7 @@
         tabMonitor: '📊 Server Status',
         tabSupport: '🎧 Support',
         title: '1-Click KataBump Bot Deployer',
-        subtitle: 'Enter your KataBump Server ID, API Key, and WhatsApp number to auto-deploy and get your pairing code.',
+        subtitle: 'Enter your KataBump Server ID, API Key, and WhatsApp number to auto-deploy and get QR and pairing code.',
         bannerTxt: '🆕 First time here? Learn how to get your Server ID & API Key:',
         bannerBtn: '📖 View Full Guide',
         lblServer: 'KataBump Server ID (e.g. a1b2c3d4)',
@@ -1077,10 +1132,10 @@
         cfgName: 'Bot Display Name',
         cfgRead: 'Auto-Read Status',
         cfgWelcome: 'Custom Welcome / Status Note',
-        deployBtn: '🚀 Deploy & Get Pairing Code',
+        deployBtn: '🚀 Deploy & Get QR / Pairing Code',
         btnRestart: '🔄 Restart Bot',
         btnStop: '⏹️ Stop Bot',
-        codeLabel: 'Enter this code in WhatsApp -> Linked Devices -> Link with Phone Number:',
+        codeLabel: 'Scan QR in Linked Devices -> Link a Device or enter code in Link with Phone Number:',
         gMainTitle: '📖 Complete Start-to-End Setup Guide',
         gMainSub: 'Click the official KataBump links below to set up your server and connect your bot in 5 simple steps.',
         s1Title: 'Create a Free Account & Server on KataBump',
@@ -1092,15 +1147,15 @@
         s4Title: 'Enter Details & Deploy on This Website',
         s4Desc: 'Go to the Deploy Bot tab here, paste your Server ID, API Key, and WhatsApp Number with country code (without +, e.g. 918595142791), then click Deploy and wait 30-50 seconds.',
         s5Title: 'Link Your WhatsApp (Final Step)',
-        s5Desc: 'Copy the 8-digit Pairing Code shown on screen. Open WhatsApp -> Linked Devices -> Link a Device -> Link with phone number instead, and paste the code. Your bot will go live in 5 seconds!',
+        s5Desc: 'Scan the QR code in WhatsApp -> Linked Devices -> Link a Device or paste the 8-digit Pairing Code via Link with phone number instead. Your bot will go live in 5 seconds!',
         gReadyBtn: '✅ Got It — Deploy Now',
         zipLink: '📦 Download Locked Bot ZIP Manually',
         monTitle: '📊 Live KataBump Server Monitor',
-        monSub: 'Check your live bot server state, RAM, and CPU usage.',
+        monSub: 'Check your live bot server state, RAM, and bot process status.',
         stState: 'Server Status',
         stRam: 'RAM Used',
         stCpu: 'CPU Load',
-        stDisk: 'Disk Used',
+        stDisk: 'Bot Process',
         accTitle: '👤 Your VIP Profile',
         supTitle: '🎧 VIP Customer Support',
         supSub: 'Facing an error or need a custom feature? Connect directly with Himanshu.',
@@ -1129,7 +1184,7 @@
         tabMonitor: '📊 सर्वर स्टेटस',
         tabSupport: '🎧 कस्टमर सपोर्ट',
         title: '1-क्लिक KataBump बॉट डिप्लॉयर',
-        subtitle: 'अपनी KataBump ID, API Key और WhatsApp नंबर डालें — बॉट अपने आप चालू होकर पेयरिंग कोड देगा।',
+        subtitle: 'अपनी KataBump ID, API Key और WhatsApp नंबर डालें — बॉट अपने आप चालू होकर QR और पेयरिंग कोड देगा।',
         bannerTxt: '🆕 पहली बार उपयोग कर रहे हैं? Server ID और API Key निकालना सीखें:',
         bannerBtn: '📖 शुरू से अंत तक गाइड देखें',
         lblServer: 'KataBump सर्वर ID (जैसे a1b2c3d4)',
@@ -1140,10 +1195,10 @@
         cfgName: 'बॉट का नाम',
         cfgRead: 'ऑटो-रीड स्टेटस',
         cfgWelcome: 'कस्टम वेलकम / स्टेटस नोट',
-        deployBtn: '🚀 बॉट चालू करें और कोड पाएं',
+        deployBtn: '🚀 बॉट चालू करें और QR / कोड पाएं',
         btnRestart: '🔄 रीस्टार्ट बॉट',
         btnStop: '⏹️ बॉट बंद करें',
-        codeLabel: 'WhatsApp -> Linked Devices -> Link with Phone Number में यह कोड डालें:',
+        codeLabel: 'WhatsApp -> Linked Devices -> Link a Device (QR Scan) या Link with Phone Number (कोड):',
         gMainTitle: '📖 शुरू से अंत तक पूरा सेटअप गाइड',
         gMainSub: 'नीचे दिए असली KataBump लिंक पर क्लिक करके सिर्फ 5 चरणों में अपना बॉट चालू करें।',
         s1Title: 'KataBump पर फ्री अकाउंट और सर्वर बनाएं',
@@ -1155,15 +1210,15 @@
         s4Title: 'वेबसाइट पर जानकारी डालकर बॉट चालू करें',
         s4Desc: 'अब इस वेबसाइट के Deploy Bot टैब में आएं। पहले बॉक्स में Server ID, दूसरे में API Key और तीसरे में अपना WhatsApp नंबर कंट्री कोड सहित (बिना + लगाए, जैसे 918595142791) डालें और Deploy दबाकर 30-50 सेकंड प्रतीक्षा करें।',
         s5Title: 'WhatsApp लिंक करें (अंतिम चरण)',
-        s5Desc: 'स्क्रीन पर 8-अंकों का पेयरिंग कोड आते ही Copy Code दबाएं। अपने फोन में WhatsApp खोलें -> Linked Devices -> Link a Device -> Link with phone number instead पर क्लिक करके कोड पेस्ट करें। 5 सेकंड में बॉट चालू हो जाएगा!',
+        s5Desc: 'स्क्रीन पर QR स्कैनर या 8-अंकों का पेयरिंग कोड आते ही WhatsApp में Linked Devices -> Link a Device से QR स्कैन करें या Link with phone number instead से कोड डालें। 5 सेकंड में बॉट चालू हो जाएगा!',
         gReadyBtn: '✅ समझ गया — अब बॉट डिप्लॉय करें',
         zipLink: '📦 लॉक की हुई बॉट ZIP डाउनलोड करें',
         monTitle: '📊 लाइव KataBump सर्वर मॉनिटर',
-        monSub: 'अपने बॉट सर्वर की लाइव स्थिति, RAM और CPU उपयोग देखें।',
+        monSub: 'अपने बॉट सर्वर की लाइव स्थिति, RAM और बॉट प्रोसेस देखें।',
         stState: 'सर्वर स्थिति',
         stRam: 'RAM उपयोग',
         stCpu: 'CPU लोड',
-        stDisk: 'डिस्क उपयोग',
+        stDisk: 'बॉट प्रोसेस',
         accTitle: '👤 आपकी VIP प्रोफ़ाइल',
         supTitle: '🎧 VIP कस्टमर सपोर्ट',
         supSub: 'कोई एरर आ रहा है या मदद चाहिए? सीधे हिमांशु से जुड़ें।',
@@ -1509,30 +1564,29 @@
     async function checkServerStatus() {
       const serverId = document.getElementById('serverId').value.trim();
       const apiKey = document.getElementById('apiKey').value.trim();
+      const phoneNumber = document.getElementById('phoneNumber').value.trim();
       const mStatus = document.getElementById('monitorStatus');
 
-      if (!serverId || !apiKey) {
-        mStatus.textContent = '⚠️ Pehle Deploy Bot tab mein apni Server ID aur API Key dalein.';
-        return;
-      }
-
-      mStatus.textContent = '⏳ KataBump server status fetch ho raha hai...';
+      mStatus.textContent = '⏳ Live status fetch ho raha hai...';
       try {
         const res = await fetch('/api/status', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ serverId, apiKey })
+          body: JSON.stringify({ serverId, apiKey, phoneNumber })
         });
         const data = await res.json();
         if (!data.ok) throw new Error(data.error);
 
+        const isOnline = Boolean(data.connected ?? (data.state === 'running'));
         const stateEl = document.getElementById('valState');
-        stateEl.textContent = data.state === 'running' ? '🟢 ONLINE' : '🔴 ' + data.state.toUpperCase();
-        stateEl.style.color = data.state === 'running' ? 'var(--success)' : 'var(--danger)';
-        document.getElementById('valRam').textContent = data.memoryMB + ' MB';
-        document.getElementById('valCpu').textContent = data.cpu + ' %';
-        document.getElementById('valDisk').textContent = data.diskMB + ' MB';
-        mStatus.textContent = '✅ Live status updated!';
+        stateEl.textContent = isOnline ? '🟢 ONLINE' : '🔴 OFFLINE';
+        stateEl.style.color = isOnline ? 'var(--success)' : 'var(--danger)';
+        document.getElementById('valRam').textContent = (data.memoryMB || '--') + ' MB';
+        document.getElementById('valCpu').textContent = (data.cpu ?? data.uptimeMinutes ?? 0) + (data.cpu !== undefined ? ' %' : ' min');
+        document.getElementById('valDisk').textContent = data.botProcessRunning ? '🟢 RUNNING' : '⚪ IDLE';
+        if (data.qrDataUrl) showQrImage(data.qrDataUrl);
+        if (data.pairingCode) showPairingCodeValue(data.pairingCode);
+        mStatus.textContent = '✅ Live status updated: ' + (data.lastMessage || '');
       } catch (err) {
         mStatus.textContent = '❌ ' + err.message;
       }
@@ -1562,7 +1616,7 @@
 
       btn.disabled = true;
       status.textContent = '⏳ Live deployment shuru ho gayi hai...';
-      document.getElementById('codeBox').style.display = 'none';
+      resetLinkBox();
       termBox.style.display = 'block';
       termLogs.textContent = '';
       termBadge.textContent = '● STREAMING';
@@ -1593,23 +1647,45 @@
           if (done) break;
           buffer += decoder.decode(value, { stream: true });
           const parts = buffer.split('\n\n');
-          buffer = parts.pop();
+          buffer = parts.pop() || '';
 
           for (const part of parts) {
-            if (!part.startsWith('data: ')) continue;
-            const evt = JSON.parse(part.slice(6));
-            if (evt.type === 'log') {
-              termLogs.textContent += evt.line + '\n';
-              termLogs.scrollTop = termLogs.scrollHeight;
-            } else if (evt.type === 'done') {
-              termBadge.textContent = '✔ COMPLETED';
-              status.textContent = '✅ Pairing Code Ready!';
-              document.getElementById('pairingCode').textContent = evt.pairingCode;
-              document.getElementById('codeBox').style.display = 'block';
-            } else if (evt.type === 'error') {
-              termBadge.textContent = '✖ ERROR';
-              termBadge.style.color = '#ef4444';
-              status.textContent = '❌ ' + evt.message;
+            const dataLines = part
+              .split('\n')
+              .filter(l => l.startsWith('data:'))
+              .map(l => l.slice(5).trim());
+
+            for (const raw of dataLines) {
+              try {
+                const evt = JSON.parse(raw);
+                if (evt.type === 'log' && evt.line) {
+                  if (evt.line.startsWith('QR_SCANNER_READY:')) {
+                    const imgData = evt.line.slice('QR_SCANNER_READY:'.length).trim();
+                    showQrImage(imgData);
+                    termLogs.textContent += '📷 QR Scanner image ready upar dekhein.\n';
+                  } else if (evt.line.startsWith('PAIRING_CODE:')) {
+                    const code = evt.line.slice('PAIRING_CODE:'.length).trim();
+                    showPairingCodeValue(code);
+                    termLogs.textContent += evt.line + '\n';
+                  } else {
+                    termLogs.textContent += evt.line + '\n';
+                  }
+                  termLogs.scrollTop = termLogs.scrollHeight;
+                } else if (evt.type === 'qr' && evt.qrDataUrl) {
+                  showQrImage(evt.qrDataUrl);
+                } else if (evt.type === 'pairing' && evt.pairingCode) {
+                  showPairingCodeValue(evt.pairingCode);
+                } else if (evt.type === 'done') {
+                  if (evt.qrDataUrl) showQrImage(evt.qrDataUrl);
+                  if (evt.pairingCode) showPairingCodeValue(evt.pairingCode);
+                  termBadge.textContent = '✔ COMPLETED';
+                  status.textContent = '✅ QR Scanner / Pairing Code Ready!';
+                } else if (evt.type === 'error') {
+                  termBadge.textContent = '✖ ERROR';
+                  termBadge.style.color = '#ef4444';
+                  status.textContent = '❌ ' + evt.message;
+                }
+              } catch (_) {}
             }
           }
         }
@@ -1625,6 +1701,7 @@
     async function powerAction(signal) {
       const serverId = document.getElementById('serverId').value;
       const apiKey = document.getElementById('apiKey').value;
+      const phoneNumber = document.getElementById('phoneNumber').value;
       const status = document.getElementById('statusText');
       const mStatus = document.getElementById('monitorStatus');
       status.textContent = mStatus.textContent = `⏳ Sending ${signal} signal...`;
@@ -1632,7 +1709,7 @@
         const res = await fetch('/api/power', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ serverId, apiKey, signal })
+          body: JSON.stringify({ serverId, apiKey, phoneNumber, signal })
         });
         const data = await res.json();
         if (!data.ok) throw new Error(data.error);
