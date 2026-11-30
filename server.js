@@ -70,25 +70,53 @@ function isValidAdminKey(key) {
     return String(key || '').trim() === ADMIN_MASTER_KEY;
 }
 
-async function kataFetch(endpoint, apiKey, options = {}) {
+async function requestKataUrl(fullUrl, apiKey, options = {}) {
     const cleanKey = String(apiKey || '').trim();
-    const url = `${PANEL_URL}/api/client${endpoint}`;
     const mergedHeaders = {
         'Authorization': `Bearer ${cleanKey}`,
         'Accept': 'application/json',
         ...(options.headers || {})
     };
 
-    const res = await fetch(url, {
+    const res = await fetch(fullUrl, {
         ...options,
         headers: mergedHeaders
     });
 
+    const rawText = await res.text().catch(() => '');
+    const trimmed = rawText.trim();
+    const looksLikeHtml = trimmed.startsWith('<');
+
     if (!res.ok) {
-        const txt = await res.text().catch(() => '');
-        throw new Error(`KataBump [${res.status}] (${endpoint}): ${txt.slice(0, 160) || res.statusText}`);
+        throw new Error(`KataBump [${res.status}] (${fullUrl}): ${trimmed.slice(0, 140) || res.statusText}`);
     }
-    return res.status === 204 ? null : res.json();
+
+    if (!trimmed) return null;
+    if (looksLikeHtml) {
+        throw new Error(`KataBump returned HTML instead of JSON from ${fullUrl} (${trimmed.slice(0, 90)})`);
+    }
+
+    try {
+        return JSON.parse(trimmed);
+    } catch (parseErr) {
+        throw new Error(`Invalid JSON from ${fullUrl}: ${trimmed.slice(0, 120)}`);
+    }
+}
+
+async function kataFetch(endpoint, apiKey, options = {}) {
+    const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+    const primaryUrl = `${PANEL_URL}/api/client${cleanEndpoint}`;
+
+    try {
+        return await requestKataUrl(primaryUrl, apiKey, options);
+    } catch (err) {
+        const msg = String(err.message || '');
+        if (msg.includes('returned HTML instead of JSON') || msg.includes('[404]')) {
+            const fallbackUrl = `${PANEL_URL}/api${cleanEndpoint}`;
+            return await requestKataUrl(fallbackUrl, apiKey, options);
+        }
+        throw err;
+    }
 }
 
 async function kataWriteFile(serverId, filePath, content, apiKey, onLog) {
@@ -361,7 +389,13 @@ start().catch(e => { console.error(e); process.exit(1); });
 
         sendEvent('log', { line: '📡 Attaching to KataBump Live Console WebSocket...' });
         const wsInfo = await kataFetch(`/servers/${sid}/websocket`, key);
-        const { token, socket } = wsInfo.data;
+        const wsData = wsInfo && wsInfo.data ? wsInfo.data : wsInfo;
+        const token = wsData && wsData.token;
+        const socket = wsData && wsData.socket;
+
+        if (!token || !socket) {
+            throw new Error(`WebSocket credentials missing in response: ${JSON.stringify(wsInfo).slice(0, 140)}`);
+        }
 
         await new Promise((resolve, reject) => {
             const ws = new WebSocket(socket, { headers: { Origin: PANEL_URL } });
